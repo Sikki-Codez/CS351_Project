@@ -1,0 +1,36 @@
+# Core data & scientific stack (Python 3.11 compatible, numpy<2 for TF & DeepChecks)
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.13.1
+scikit-learn==1.5.2
+joblib==1.4.2
+
+# ML models, deep learning (CPU-only), time series, and association rules
+xgboost==2.1.2
+tensorflow-cpu==2.17.1
+statsmodels==0.14.4
+mlxtend==0.23.3
+
+# Visualization & EDA notebooks
+matplotlib==3.9.2
+seaborn==0.13.2
+nbformat==5.10.4
+nbconvert==7.16.4
+ipykernel==6.29.5
+
+# FastAPI serving layer
+fastapi==0.115.6
+uvicorn==0.32.1
+pydantic==2.10.3
+python-multipart==0.0.19
+python-dotenv==1.0.1
+
+# Workflow orchestration & HTTP clients
+prefect==3.1.11
+httpx==0.27.2
+requests==2.32.3
+
+# Automated unit testing, ML validation, and linting
+pytest==8.3.4
+ruff==0.8.3
+deepchecks==0.19.1

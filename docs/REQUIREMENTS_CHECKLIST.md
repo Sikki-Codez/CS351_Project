@@ -20,6 +20,18 @@
 
 ---
 
+## Phase 1 — Foundation, Ingestion & EDA
+- [x] Create repository skeleton (`src/`, `flows/`, `tests/`, `notebooks/`, `models/`, `docs/`, `experiments/`, `.github/workflows/`)
+- [x] Create Python 3.11 `.venv` and pin all dependencies in `requirements.txt` (including `tensorflow-cpu`, `xgboost`, `deepchecks`, `prefect`, `fastapi`)
+- [x] Implement relative-path & env-var config (`src/config.py`) and `.env.example`
+- [x] Implement ingestion, cleaning, and quality reports for all 3 datasets (`src/ingestion/`)
+- [x] Audit `Complain`, `Satisfaction Score`, `Card Type`, and `Point Earned` for target leakage
+- [x] Build reproducible sample generator (`src/ingestion/make_samples.py`) and commit `data/sample/` + `data/README.md`
+- [x] Create and execute EDA notebooks (`notebooks/01_eda_bank_churn.ipynb`, `02_eda_online_retail.ipynb`, `03_eda_kse100.ipynb`)
+- [x] Commit Phase 1 and push to `origin/main`
+
+---
+
 ## Domain & Multi-Task ML Scope (PDF Page 1)
 - [ ] Clearly state selected domain (**Economics & Finance**) in README and project report introduction
 - [ ] Include all 7 required ML tasks within one cohesive Financial Intelligence Platform workflow:
@@ -119,9 +131,9 @@
 - [ ] ML model training scripts (`src/models/`)
 - [ ] Automated unit & ML tests (`tests/`)
 - [ ] GitHub Actions workflow files (`.github/workflows/`)
-- [ ] Reproducible sample generation script (`src/ingestion/make_samples.py`) & `data/README.md`
-- [ ] EDA notebooks (`notebooks/`)
-- [ ] Pinned `requirements.txt` (Python 3.11), `.env.example`, and collaboration-friendly `README.md`
+- [x] Reproducible sample generation script (`src/ingestion/make_samples.py`) & `data/README.md`
+- [x] EDA notebooks (`notebooks/`)
+- [x] Pinned `requirements.txt` (Python 3.11), `.env.example`, and collaboration-friendly `README.md`
 
 ### 2. Project Report & Technical Documentation (`docs/`)
 - [ ] Introduction and problem statement (explicitly stating Economics & Finance domain)
