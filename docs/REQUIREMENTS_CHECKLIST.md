@@ -32,16 +32,26 @@
 
 ---
 
+## Phase 2 — ML Tasks, Experiment Tracking & Figures
+- [x] Build feature engineering pipelines (`src/features/`) for Bank, Retail, and KSE-100
+- [x] Implement versioned artifact registry (`src/models/registry.py`) with `metrics.json`, `metadata.json`, and `latest.json`
+- [x] Implement experiment logger (`src/evaluation/experiment_logger.py`) writing `experiments/results.csv` and `docs/experiments.md`
+- [x] Implement & train all 7 ML tasks (`train()` + `predict()`), including Keras ANN (`tensorflow-cpu`) and `Complain` leakage ablation
+- [x] Generate diagnostic plots in `docs/figures/` and baseline-vs-improved comparison in `docs/experiments.md`
+- [x] Commit Phase 2 and push to `origin/main`
+
+---
+
 ## Domain & Multi-Task ML Scope (PDF Page 1)
 - [ ] Clearly state selected domain (**Economics & Finance**) in README and project report introduction
-- [ ] Include all 7 required ML tasks within one cohesive Financial Intelligence Platform workflow:
-  - [ ] **Classification:** Bank customer churn (`Exited`) — baseline (Logistic Regression) vs improved (RandomForest / XGBoost), handling class imbalance; metrics: Accuracy, Precision, Recall, F1, ROC-AUC
-  - [ ] **Regression:** Bank customer `Balance` prediction — baseline (Linear Regression) vs improved (Gradient Boosting); metrics: RMSE, MAE, R²
-  - [ ] **Clustering:** KMeans on bank customers (elbow + silhouette for $k$) + RFM segmentation on Online Retail data
-  - [ ] **Dimensionality Reduction:** PCA on bank numeric features (explained variance plot, 2D visualization, optional preprocessing)
-  - [ ] **Association Rules:** Apriori / FP-Growth (`mlxtend`) on retail invoice baskets with support, confidence, and lift
-  - [ ] **Recommendation System:** Item-based collaborative filtering (cosine similarity) on customer × product matrix; top-N recommendations & similar items; evaluated via holdout precision@k / hit rate
-  - [ ] **Time Series Analysis:** KSE-100 daily market forecasting (chronological split, no shuffling) — baseline (Naive + ARIMA) vs improved (XGBoost with lag/rolling features or LSTM); metrics: RMSE, MAE, MAPE
+- [x] Include all 7 required ML tasks within one cohesive Financial Intelligence Platform workflow:
+  - [x] **Classification:** Bank customer churn (`Exited`) — baseline (Logistic Regression) vs improved (RandomForest / XGBoost), handling class imbalance; metrics: Accuracy, Precision, Recall, F1, ROC-AUC
+  - [x] **Regression:** Bank customer `Balance` prediction — baseline (Linear Regression) vs improved (Gradient Boosting); metrics: RMSE, MAE, R²
+  - [x] **Clustering:** KMeans on bank customers (elbow + silhouette for $k$) + RFM segmentation on Online Retail data
+  - [x] **Dimensionality Reduction:** PCA on bank numeric features (explained variance plot, 2D visualization, optional preprocessing)
+  - [x] **Association Rules:** Apriori / FP-Growth (`mlxtend`) on retail invoice baskets with support, confidence, and lift
+  - [x] **Recommendation System:** Item-based collaborative filtering (cosine similarity) on customer × product matrix; top-N recommendations & similar items; evaluated via holdout precision@k / hit rate
+  - [x] **Time Series Analysis:** KSE-100 daily market forecasting (chronological split, no shuffling) — baseline (Naive + ARIMA) vs improved (XGBoost with lag/rolling features or LSTM); metrics: RMSE, MAE, MAPE
 
 ---
 
@@ -110,10 +120,10 @@
 ---
 
 ## Objective 6 — ML Experimentation & Observations (PDF Page 3)
-- [ ] Run multiple ML experiments across all 7 tasks
-- [ ] Log results (`experiments/results.csv` or MLflow) with task-appropriate metrics
-- [ ] Compare baseline vs improved models in `docs/experiments.md`
-- [ ] Save visualization plots to `docs/figures/`
+- [x] Run multiple ML experiments across all 7 tasks
+- [x] Log results (`experiments/results.csv` or MLflow) with task-appropriate metrics
+- [x] Compare baseline vs improved models in `docs/experiments.md`
+- [x] Save visualization plots to `docs/figures/`
 - [ ] Provide documented observations on:
   - [ ] Best-performing model
   - [ ] Data quality issues
@@ -128,7 +138,7 @@
 - [ ] FastAPI application (`src/api/`)
 - [ ] Prefect workflow (`flows/training_flow.py`)
 - [ ] `Dockerfile` and `docker-compose.yml`
-- [ ] ML model training scripts (`src/models/`)
+- [x] ML model training scripts (`src/models/`)
 - [ ] Automated unit & ML tests (`tests/`)
 - [ ] GitHub Actions workflow files (`.github/workflows/`)
 - [x] Reproducible sample generation script (`src/ingestion/make_samples.py`) & `data/README.md`
