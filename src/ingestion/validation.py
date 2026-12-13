@@ -25,6 +25,8 @@ class ValidationReport:
     negative_volume_rows_fixed: int = 0
     ohlc_violations_repaired: int = 0
     extreme_jump_rows_flagged: int = 0
+    corporate_action_rows_flagged: int = 0
+    low_liquidity_rows_flagged: int = 0
     large_gap_events: int = 0
     symbols_with_large_gaps: list[str] = field(default_factory=list)
 
@@ -80,10 +82,7 @@ def validate_ohlcv(
 
     # 2. Remove non-positive prices
     bad_price_mask = (
-        (work["open"] <= 0)
-        | (work["high"] <= 0)
-        | (work["low"] <= 0)
-        | (work["close"] <= 0)
+        (work["open"] <= 0) | (work["high"] <= 0) | (work["low"] <= 0) | (work["close"] <= 0)
     )
     report.non_positive_price_rows_removed = int(bad_price_mask.sum())
     work = work.loc[~bad_price_mask].copy()
@@ -110,11 +109,16 @@ def validate_ohlcv(
         work.loc[ohlc_bad, "high"] = row_max.loc[ohlc_bad]
         work.loc[ohlc_bad, "low"] = row_min.loc[ohlc_bad]
 
-    # 6. Flag extreme single-day jumps (possible splits / bonus issues / bad ticks)
-    pct_ret = work.groupby("symbol")["close"].pct_change()
+    # 6. Flag extreme single-day jumps and likely corporate actions (splits / bonus / consolidation)
+    prev_close = work.groupby("symbol")["close"].shift(1)
+    pct_ret = work["close"] / prev_close - 1.0
     extreme_mask = pct_ret.abs() > extreme_jump_threshold
     work["is_extreme_jump"] = extreme_mask.fillna(False)
+    work["is_corporate_action"] = (work["is_extreme_jump"] & (prev_close >= 5.0)).fillna(False)
+    work["is_low_liquidity_day"] = work["volume"] < 1_000.0
     report.extreme_jump_rows_flagged = int(work["is_extreme_jump"].sum())
+    report.corporate_action_rows_flagged = int(work["is_corporate_action"].sum())
+    report.low_liquidity_rows_flagged = int(work["is_low_liquidity_day"].sum())
 
     # 7. Detect large calendar gaps per symbol
     gap_days = work.groupby("symbol")["date"].diff().dt.days
@@ -142,3 +146,30 @@ def assert_ohlcv_valid(df: pd.DataFrame) -> None:
     assert np.isfinite(
         df[["open", "high", "low", "close", "volume"]].to_numpy(dtype=float)
     ).all(), "Non-finite values in OHLCV"
+
+
+def filter_liquid_universe(
+    stocks_df: pd.DataFrame,
+    min_days: int = 500,
+    min_mean_volume: float = 50_000.0,
+) -> tuple[pd.DataFrame, dict[str, object]]:
+    """Filter stocks to those meeting minimum history and average daily volume rules.
+
+    Returns the filtered DataFrame and a summary dictionary of included/excluded tickers.
+    """
+    stats = stocks_df.groupby("symbol").agg(
+        n_days=("date", "count"),
+        mean_volume=("volume", "mean"),
+    )
+    passing_mask = (stats["n_days"] >= min_days) & (stats["mean_volume"] >= min_mean_volume)
+    included = sorted(stats.index[passing_mask].tolist())
+    excluded = sorted(stats.index[~passing_mask].tolist())
+    filtered = stocks_df.loc[stocks_df["symbol"].isin(included)].copy().reset_index(drop=True)
+    summary: dict[str, object] = {
+        "min_days": min_days,
+        "min_mean_volume": min_mean_volume,
+        "total_symbols": int(len(stats)),
+        "passed_symbols": len(included),
+        "excluded_symbols": excluded,
+    }
+    return filtered, summary

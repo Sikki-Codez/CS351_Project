@@ -1,8 +1,8 @@
-# AlphaFlow pinned Python 3.11 dependencies (Stage 1: Data Layer & Testing)
-# Additional ML, FastAPI, Prefect, and DeepChecks dependencies will be pinned in Stages 2–4.
+# AlphaFlow pinned Python 3.11 dependencies (Stages 1 & 2)
+# pandas is pinned <3.0 for full compatibility with evidently==0.7.23 and the ML stack.
 
 psxdata==1.2.0
-pandas==3.1.2
+pandas==2.3.3
 numpy==2.4.6
 pyarrow==26.0.1
 requests==2.34.2
@@ -12,5 +12,11 @@ seaborn==0.13.2
 nbformat==5.11.1
 nbconvert==7.18.0
 ipykernel==7.4.0
+scikit-learn==1.9.1
+xgboost==3.2.0
+statsmodels==0.15.0
+mlxtend==0.25.0
+joblib==1.6.0
+evidently==0.7.23
 pytest==9.2.0
 ruff==0.17.7

@@ -11,19 +11,21 @@ import pandas as pd
 def _parse_numeric(series: pd.Series) -> pd.Series:
     """Convert string numbers with commas, K/M/B suffixes, or '%' into floats."""
     cleaned = (
-        series.astype(str)
+        series.astype("string")
         .str.strip()
         .str.replace(",", "", regex=False)
         .str.replace("%", "", regex=False)
-        .replace({"": np.nan, "nan": np.nan, "None": np.nan, "-": np.nan})
     )
-    multipliers = pd.Series(1.0, index=cleaned.index)
+    cleaned = cleaned.mask(cleaned.isin(["", "nan", "None", "-", "<NA>"]))
+    if cleaned.isna().all():
+        return pd.Series(np.nan, index=series.index, dtype="float64")
+    multipliers = pd.Series(1.0, index=cleaned.index, dtype="float64")
     for suffix, mult in (("K", 1e3), ("M", 1e6), ("B", 1e9)):
-        mask = cleaned.str.endswith(suffix, na=False)
+        mask = cleaned.str.endswith(suffix, na=False).fillna(False).to_numpy(dtype=bool)
         if mask.any():
             multipliers.loc[mask] = mult
             cleaned.loc[mask] = cleaned.loc[mask].str[:-1]
-    return pd.to_numeric(cleaned, errors="coerce") * multipliers
+    return pd.to_numeric(cleaned, errors="coerce").astype("float64") * multipliers
 
 
 def _parse_mixed_dates(series: pd.Series) -> pd.Series:

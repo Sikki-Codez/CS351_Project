@@ -8,16 +8,16 @@ Submission Deadline: **Friday, 18 December 2026**
 
 ## Domain & Multi-Task ML Coverage
 - [x] Select ONE domain (**Economics & Finance**) and document clearly
-- [ ] Classification (next-5-trading-day stock direction, baseline vs improved)
-- [ ] Regression (next-5-day return & volatility, baseline vs improved)
-- [ ] Dimensionality Reduction (PCA on stock-return matrix)
-- [ ] Recommendation System (content-based stock similarity & risk-profile recommender)
-- [ ] Time Series Analysis (KSE-100 index & per-stock return forecasting, naive/ARIMA vs XGBoost)
-- [ ] Clustering (per-stock risk/return clusters & market volatility regimes)
-- [ ] Association Rules (Apriori vs FP-Growth on daily market events)
+- [x] Classification (next-5-trading-day stock direction, baseline vs improved)
+- [x] Regression (next-5-day return & volatility, baseline vs improved)
+- [x] Dimensionality Reduction (PCA on stock-return matrix)
+- [x] Recommendation System (content-based stock similarity & risk-profile recommender)
+- [x] Time Series Analysis (KSE-100 index & per-stock return forecasting, naive/ARIMA vs XGBoost)
+- [x] Clustering (per-stock risk/return clusters & market volatility regimes)
+- [x] Association Rules (Apriori vs FP-Growth on daily market events)
 
 ## Objective 1: Build and Deploy ML Models with FastAPI
-- [ ] Train ML models across all required tasks with versioned artifacts
+- [x] Train ML models across all required tasks with versioned artifacts
 - [ ] Serve real-time predictions via FastAPI
 - [ ] Endpoints for JSON, numeric features, and CSV file upload
 - [ ] Efficient model loading (`latest.json`, 503 if missing), structured logging, maintainable code
@@ -48,9 +48,9 @@ Submission Deadline: **Friday, 18 December 2026**
 - [ ] Optional bonus: `docker-compose.yml` orchestrating API + Prefect + Postgres
 
 ## Objective 6: ML Experimentation & Observations
-- [ ] Run multiple ML experiments and log to `experiments/results.csv` & `docs/experiments.md`
-- [ ] Compare baseline vs improved models with honest metrics
-- [ ] Walk-forward cross-sectional backtest vs KSE-100 buy-and-hold
+- [x] Run multiple ML experiments and log to `experiments/results.csv` & `docs/experiments.md`
+- [x] Compare baseline vs improved models with honest metrics
+- [x] Walk-forward cross-sectional backtest vs KSE-100 buy-and-hold
 - [ ] Document observations: best model, data quality, over/underfitting, CI/CD speed, Prefect reliability
 
 ## Stage 1 Data Layer Milestones

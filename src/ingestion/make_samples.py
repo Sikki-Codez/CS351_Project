@@ -15,15 +15,15 @@ logger = logging.getLogger(__name__)
 # 10 liquid, multi-sector KSE-100 bellwethers for deterministic offline testing & CI
 DEFAULT_SAMPLE_SYMBOLS = [
     "OGDC",  # Oil & Gas Exploration
-    "PPL",   # Oil & Gas Exploration
-    "HBL",   # Commercial Banks
+    "PPL",  # Oil & Gas Exploration
+    "HBL",  # Commercial Banks
     "MEBL",  # Commercial Banks
-    "UBL",   # Commercial Banks
+    "UBL",  # Commercial Banks
     "LUCK",  # Cement
-    "ENGRO", # Fertilizer / Conglomerate
-    "FFC",   # Fertilizer
+    "ENGRO",  # Fertilizer / Conglomerate
+    "FFC",  # Fertilizer
     "HUBC",  # Power Generation
-    "SYS",   # Technology & Communication
+    "SYS",  # Technology & Communication
 ]
 
 
@@ -60,10 +60,7 @@ def make_samples(
     # Top up to 10 symbols by longest available history if any default ticker is missing
     if len(selected) < 10:
         counts = (
-            stocks_df.groupby("symbol")["date"]
-            .count()
-            .sort_values(ascending=False)
-            .index.tolist()
+            stocks_df.groupby("symbol")["date"].count().sort_values(ascending=False).index.tolist()
         )
         for sym in counts:
             if sym not in selected:
@@ -72,9 +69,7 @@ def make_samples(
                 break
 
     sample_index = (
-        index_df.loc[index_df["date"] >= cutoff_date]
-        .sort_values("date")
-        .reset_index(drop=True)
+        index_df.loc[index_df["date"] >= cutoff_date].sort_values("date").reset_index(drop=True)
     )
     sample_stocks = (
         stocks_df.loc[(stocks_df["symbol"].isin(selected)) & (stocks_df["date"] >= cutoff_date)]

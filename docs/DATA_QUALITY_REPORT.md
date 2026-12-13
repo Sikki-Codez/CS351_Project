@@ -61,8 +61,32 @@ All datasets pass `validate_ohlcv()` and strict `assert_ohlcv_valid()` checks (`
 | Extreme single-day jumps flagged (`|ret| > 35%`) | **2** | **26** |
 | Large calendar gaps (`> 10 days`, e.g., holidays / halts) | 1 | 414 |
 
-### Why We Flag Instead of Silently Dropping Extreme Jumps
-In PSX equities, single-day moves exceeding 35% are typically caused by **unadjusted stock splits, bonus share issues, or mergers** (since PSX daily circuit breakers cap normal sessions at ±10%). Flagging these rows via `is_extreme_jump` preserves price history while allowing Stage 2 feature engineering and models to handle split artifacts explicitly without introducing target leakage.
+### Exact OHLC Repair Rule (737 Stock Rows, 16 Index Rows)
+PSX public feeds occasionally report an `open` or `close` slightly outside the stated daily `[low, high]` tick range (e.g., due to closing-auction adjustments). Whenever `high < max(open, close, low)` or `low > min(open, close, high)`, `validate_ohlcv()` applies the deterministic envelope repair:
+- `high = max(open, high, low, close)`
+- `low = min(open, high, low, close)`
+- Sets `is_ohlc_repaired = True` so repaired rows remain auditable.
+
+### Investigation of the 26 Flagged Extreme Jumps (Corporate Actions)
+Inspecting all 26 stock-days with `|daily_return| > 35%` reveals:
+- **23 of 26 rows are unambiguous corporate actions** (PSX daily circuit breakers cap normal trading at ±10%, so >35% moves on non-penny stocks indicate unadjusted splits/bonuses/consolidations):
+  - **10:1 splits:** `AHCL` (2025-03-27, 9.47×), `SRVI` (2026-08-24, 10.45×)
+  - **800% bonus (~9:1):** `MARI` (2024-09-16, 8.50×)
+  - **5:1 splits:** `LUCK` (2025-04-28, 4.88×), `SYS` (2025-06-02, 5.26×), `LCI` (2025-07-21, 4.88×), `KOHC` (2025-08-25, 5.08×), `KTML` (2025-09-15, 5.17×), `THCCL` (2025-07-14, 4.89×)
+  - **2:1 splits / 100% bonus:** `UBL` (2025-06-23, 2.00×), `BAFL` (2026-04-20, 1.94×), `MTL` (2026-06-22, 1.94×), `COLG` (2023-06-14, 1.90×), `SYS` (2022-03-31, 1.89×), `SRVI` (2021-04-20, 1.95×), `GHNI` (2018-10-12, 2.12×)
+  - **Other bonuses/rights/reverse splits:** `BML` (2026-02-02, ~17:1 reverse split), `FHAM` (2024-05-06, ~1:2 reverse split), `FFL` (2017-09-20), `GHGL` (2017-05-04), `ILP` (2023-06-15), `NCPL` (2022-08-29), `PGLC` (2023-06-14)
+- **3 of 26 rows are penny-stock moves** in `BML` (2019–2021 when trading at PKR 0.44–2.59, where PSX allows a PKR 1 minimum tick cap).
+- **Handling rule:** Flagged via `is_corporate_action = is_extreme_jump & (prev_close >= 5.0)`. To avoid approximate ratio-estimation errors and prevent fake `-80%` training targets or backtest crashes, **any feature window or 5-day forward label crossing a flagged extreme jump is excluded from ML training, evaluation, and backtest returns**.
+
+### Liquidity Filter Rule (ML & Backtest Universe)
+- **Day-level flag:** `is_low_liquidity_day = (volume < 1,000)` (0 zero-volume stock-days; 13,898 low-volume stock-days = 6.11%).
+- **Stock-level inclusion rule (full mode):** `n_days >= 500` trading days (~2 years) **and** `mean_volume >= 50,000` shares/day.
+  - **Result:** **77 / 100** KSE-100 constituents pass (e.g., thinly traded high-price stocks like `UPFL` [70 shares/day], `NESTLE` [380 shares/day], and `PSEL` [1,450 shares/day] are excluded from ML/backtest execution).
+  - In `sample` mode (`data/sample/`), `min_days=250` and `min_mean_volume=10,000` so all 10 liquid sample bellwethers pass.
+
+### Methodological Disclosures (Survivorship Bias & Total Return)
+- **Survivorship bias:** The constituent list is *today's* KSE-100 membership (as of Dec 2026) applied historically back to 2016. Companies removed from the KSE-100 in earlier years are absent, which can bias historical backtest returns upward.
+- **Price returns only (no dividends):** PSX public OHLCV data reflects unadjusted price closes and excludes cash dividends (which are substantial in PSX banks/fertilizers/E&P). Backtest returns therefore represent **price-only returns**, not total returns.
 
 ---
 
