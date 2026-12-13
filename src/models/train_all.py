@@ -120,7 +120,11 @@ def train_all(
     )
 
     if write_markdown:
-        md_path = generate_experiments_markdown(results_csv=res_csv)
+        md_path = generate_experiments_markdown(
+            results_csv=res_csv,
+            backtest_summary=outputs["backtest"],
+            regression_metrics=outputs["regression"]["metrics"],
+        )
         logger.info("Generated experiment report at %s", md_path)
 
     return outputs

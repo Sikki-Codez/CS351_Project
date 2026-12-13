@@ -18,5 +18,9 @@ statsmodels==0.15.0
 mlxtend==0.25.0
 joblib==1.6.0
 evidently==0.7.23
+fastapi==0.168.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+httpx==0.29.0
 pytest==9.2.0
 ruff==0.17.7

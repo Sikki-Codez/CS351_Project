@@ -8,6 +8,7 @@ from typing import Any
 import matplotlib
 import numpy as np
 import pandas as pd
+from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
@@ -43,6 +44,12 @@ def _train_single_target(
     mode: str,
     results_csv: Path | None,
 ) -> tuple[str, Any, dict[str, Any]]:
+    naive = DummyRegressor(strategy="mean")
+    naive.fit(X_tr, y_tr)
+    n_tr = _reg_metrics(y_tr, naive.predict(X_tr))
+    n_va = _reg_metrics(y_va, naive.predict(X_va))
+    n_te = _reg_metrics(y_te, naive.predict(X_te))
+
     ridge = Pipeline([("scaler", StandardScaler()), ("reg", Ridge(alpha=10.0))])
     ridge.fit(X_tr, y_tr)
     r_tr = _reg_metrics(y_tr, ridge.predict(X_tr))
@@ -76,6 +83,19 @@ def _train_single_target(
     x_va = _reg_metrics(y_va, xgb.predict(X_va))
     x_te = _reg_metrics(y_te, xgb.predict(X_te))
 
+    log_experiment(
+        task=task_label,
+        model_name="NaiveMeanBaseline",
+        variant="baseline",
+        mode=mode,
+        primary_metric="rmse",
+        primary_value=n_te["rmse"],
+        val_primary_value=n_va["rmse"],
+        train_primary_value=n_tr["rmse"],
+        details={"train": n_tr, "val": n_va, "test": n_te},
+        results_csv=results_csv,
+    )
+
     candidates = [
         ("Ridge", ridge, r_tr, r_va, r_te),
         ("HistGradientBoosting", hgb, h_tr, h_va, h_te),
@@ -99,6 +119,7 @@ def _train_single_target(
 
     summary = {
         "selected_model": winner_name,
+        "naive_mean_test": n_te,
         "ridge_test": r_te,
         "hgb_test": h_te,
         "xgboost_test": x_te,

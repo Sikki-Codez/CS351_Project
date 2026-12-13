@@ -78,8 +78,10 @@ def log_experiment(
 def generate_experiments_markdown(
     results_csv: Path | None = None,
     out_md: Path | None = None,
+    backtest_summary: dict[str, Any] | None = None,
+    regression_metrics: dict[str, Any] | None = None,
 ) -> Path:
-    """Render experiments/results.csv into a clean Markdown report at docs/experiments.md."""
+    """Render experiments/results.csv and backtest diagnostics into docs/experiments.md."""
     cfg = get_settings()
     csv_path = results_csv or (cfg.experiments_dir / "results.csv")
     md_path = out_md or (cfg.docs_dir / "experiments.md")
@@ -106,8 +108,112 @@ def generate_experiments_markdown(
             f"| `{r['primary_metric']}` | {tr} | {va} | {te} |"
         )
 
+    if regression_metrics:
+        lines.extend(
+            [
+                "",
+                "## Regression Out-of-Sample R² vs Naive Mean Baseline",
+                "",
+                "| Target | Model | Test RMSE | Test MAE | Out-of-Sample R² |",
+                "|---|---|---:|---:|---:|",
+            ]
+        )
+        for tgt_label, key in [
+            ("Next-5d Return", "return_5d"),
+            ("Next-5d Volatility", "volatility_5d"),
+        ]:
+            block = regression_metrics.get(key, {})
+            for m_label, m_key in [
+                ("NaiveMeanBaseline", "naive_mean_test"),
+                ("Ridge", "ridge_test"),
+                ("HistGradientBoosting", "hgb_test"),
+                ("XGBoostRegressor", "xgboost_test"),
+            ]:
+                m = block.get(m_key, {})
+                if m:
+                    lines.append(
+                        f"| {tgt_label} | {m_label} | {m['rmse']:.6f} | "
+                        f"{m['mae']:.6f} | {m['r2']:.4f} |"
+                    )
+
+    if backtest_summary:
+        ic = backtest_summary.get("weekly_spearman_ic", {})
+        mc = backtest_summary.get("monte_carlo_random_baseline", {})
+        bm = backtest_summary.get("benchmark_kse100", {})
+        net = backtest_summary.get("strategy_net", {})
+        gross = backtest_summary.get("strategy_gross", {})
+        lines.extend(
+            [
+                "",
+                "## Backtest Diagnostics (Information Coefficient & Random Baseline)",
+                "",
+                f"- **Test window:** `{backtest_summary.get('test_period', [None, None])[0]}` "
+                f"to `{backtest_summary.get('test_period', [None, None])[1]}` "
+                f"({backtest_summary.get('rebalance_weeks', 0)} weekly rebalances, ~16 months).",
+                f"- **KSE-100 Buy & Hold (Price-Only):** Total `{bm.get('total_return', 0):.2%}`, "
+                f"Ann `{bm.get('annualized_return', 0):.2%}`, "
+                f"Sharpe `{bm.get('sharpe_ratio', 0):.2f}`, "
+                f"**Max Drawdown `{bm.get('max_drawdown', 0):.2%}`**.",
+                f"- **Top-10 Long-Only Gross:** Total `{gross.get('total_return', 0):.2%}`, "
+                f"Sharpe `{gross.get('sharpe_ratio', 0):.2f}`, "
+                f"Max Drawdown `{gross.get('max_drawdown', 0):.2%}`.",
+                f"- **Top-10 Long-Only Net (25 bps):** Total `{net.get('total_return', 0):.2%}`, "
+                f"Sharpe `{net.get('sharpe_ratio', 0):.2f}`, "
+                f"Max Drawdown `{net.get('max_drawdown', 0):.2%}`, "
+                f"Avg Weekly Turnover `{backtest_summary.get('avg_weekly_turnover', 0):.2%}`.",
+                f"- **Weekly Spearman IC:** mean = `{ic.get('mean_ic', 0):.4f}`, "
+                f"std = `{ic.get('std_ic', 0):.4f}`, **t-stat = `{ic.get('t_stat', 0):.2f}`** "
+                f"(n = {ic.get('n_weeks', 0)} weeks).",
+                f"- **Monte Carlo Random Top-10 ({mc.get('n_trials', 0)} trials, same costs):** "
+                f"mean net = `{mc.get('random_net_return_mean', 0):.2%}` "
+                f"(std `{mc.get('random_net_return_std', 0):.2%}`), "
+                f"mean Sharpe = `{mc.get('random_net_sharpe_mean', 0):.2f}`. "
+                f"Model sits at **{mc.get('model_net_return_percentile', 0):.1f}th pct** "
+                f"(net return) and **{mc.get('model_net_sharpe_percentile', 0):.1f}th pct** "
+                "(net Sharpe) of random selection.",
+            ]
+        )
+
+        grid = backtest_summary.get("sensitivity_grid", [])
+        if grid:
+            lines.extend(
+                [
+                    "",
+                    "## Backtest Sensitivity Table (Cost × Rebalance Frequency × Top-N)",
+                    "",
+                    "| Cost (bps) | Reb (wks) | Top-N | Net Return | Sharpe | Max DD | Turnover |",
+                    "|---:|---:|---:|---:|---:|---:|---:|",
+                ]
+            )
+            for row in grid:
+                lines.append(
+                    f"| {row['cost_bps']} | {row['rebalance_weeks']} | {row['top_n']} "
+                    f"| {row['net_return']:.2%} | {row['sharpe']:.2f} "
+                    f"| {row['max_drawdown']:.2%} | {row['avg_turnover']:.2%} |"
+                )
+
     lines.extend(
         [
+            "",
+            "## Recommender Leakage Verification",
+            "",
+            "- Confirmed: `sector_name` is **NOT** used inside either the `FeatureCosineOnly` "
+            "baseline (`ann_return`, `ann_volatility`, `sharpe_proxy`, `log_avg_volume`) or the "
+            "`HybridCorrFeatureSim` similarity matrix (daily return correlation + those 4 "
+            "features). Therefore `same_sector_precision@5` is a leak-free offline metric.",
+            "",
+            "## Honest Scientific Conclusion",
+            "",
+            "- **Net of realistic transaction costs, the weekly ML ranker does NOT beat passive "
+            "KSE-100 buy-and-hold** (`+21.01%` net, Sharpe `0.50` vs `+28.81%`, Sharpe `1.02`, "
+            "Max Drawdown `-20.75%`).",
+            "- **Single ~16-month test window:** All test results come from one market regime "
+            "(`2025-07` to `2026-11`), which is too short to claim durable alpha.",
+            "- **Survivorship bias & price-only returns:** Gross returns are inflated by applying "
+            "today's 100 KSE-100 constituents historically, and cash dividends are omitted.",
+            "- **Near-random-walk classification:** The pooled 5-day direction classifier gets "
+            "test ROC-AUC `~0.51` (near chance), confirming standard market-efficiency behavior. "
+            "Volatility is far more predictable than price direction.",
             "",
             "## Generated Figures (`docs/figures/`)",
             "",

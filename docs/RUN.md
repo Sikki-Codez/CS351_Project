@@ -43,7 +43,16 @@ python -m src.models.train_all --mode full
 python -m src.models.train_all --mode sample
 ```
 
-## 4. Linting & Offline Unit Tests
+## 4. Stage 3 — FastAPI Serving & Automated ML Tests
+
+```powershell
+# Start FastAPI locally (loads models/<task>/latest.json at startup)
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Interactive Swagger UI: http://127.0.0.1:8000/docs
+```
+
+## 5. Linting & Offline Unit + API + Evidently ML Tests
 
 ```powershell
 ruff check src tests

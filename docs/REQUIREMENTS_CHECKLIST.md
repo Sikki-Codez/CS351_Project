@@ -18,9 +18,9 @@ Submission Deadline: **Friday, 18 December 2026**
 
 ## Objective 1: Build and Deploy ML Models with FastAPI
 - [x] Train ML models across all required tasks with versioned artifacts
-- [ ] Serve real-time predictions via FastAPI
-- [ ] Endpoints for JSON, numeric features, and CSV file upload
-- [ ] Efficient model loading (`latest.json`, 503 if missing), structured logging, maintainable code
+- [x] Serve real-time predictions via FastAPI
+- [x] Endpoints for JSON, numeric features, and CSV file upload
+- [x] Efficient model loading (`latest.json`, 503 if missing), structured logging, maintainable code
 
 ## Objective 2: Implement CI/CD Pipeline Using GitHub Actions
 - [ ] Automated code checks (`ruff`)
@@ -37,10 +37,10 @@ Submission Deadline: **Friday, 18 December 2026**
 - [ ] Schedule documentation (Mon–Fri after PSX close, PKT)
 
 ## Objective 4: Implement Automated Testing for ML Models
-- [ ] Data integrity checks
-- [ ] Drift detection (old window vs newer window)
-- [ ] Performance threshold checks
-- [ ] CI exits non-zero on failure to block deployment
+- [x] Data integrity checks
+- [x] Drift detection (old window vs newer window)
+- [x] Performance threshold checks
+- [x] CI exits non-zero on failure to block deployment
 
 ## Objective 5: Containerize the Entire System
 - [ ] Multi-stage slim `Dockerfile` for FastAPI (non-root, healthcheck, `.dockerignore`)
