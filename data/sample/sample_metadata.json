@@ -1,0 +1,19 @@
+{
+  "symbols": [
+    "OGDC",
+    "PPL",
+    "HBL",
+    "MEBL",
+    "UBL",
+    "LUCK",
+    "FFC",
+    "HUBC",
+    "SYS",
+    "BOP"
+  ],
+  "years": 3,
+  "date_min": "2023-12-11",
+  "date_max": "2026-12-11",
+  "index_rows": 745,
+  "stock_rows": 7443
+}

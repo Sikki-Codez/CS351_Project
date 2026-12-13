@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Environment variables & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Raw input staging folders
+_inputs/
+inputs/
+
+# Generated data & caches (keep data/raw and data/sample tracked)
+data/processed/
+data/cache/
+*.parquet
+
+# Trained models (versioned locally / mounted in Docker, never committed)
+models/*
+!models/.gitkeep
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Test & lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
