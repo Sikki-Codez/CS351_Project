@@ -1,6 +1,6 @@
-# ML Experiments & Baseline vs Improved Comparison
+# AlphaFlow — ML Experiments & Baseline vs Improved Comparison
 
-Generated automatically from [`experiments/results.csv`](../experiments/results.csv). All seven ML tasks in the **Financial Intelligence Platform (Economics & Finance)** are evaluated with reproducible splits (`RANDOM_SEED=42`).
+Generated automatically from [`experiments/results.csv`](../experiments/results.csv). All seven ML tasks in **AlphaFlow — Financial Intelligence Platform (Economics & Finance)** are evaluated with reproducible splits (`RANDOM_SEED=42`) and **zero test-set hyperparameter tuning**.
 
 ## 1. Classification — Bank Customer Churn (`Exited`)
 
@@ -19,9 +19,9 @@ Generated automatically from [`experiments/results.csv`](../experiments/results.
 
 | Model | Role | RMSE | MAE | R² (Test) | R² (Train) | Time (s) | Notes |
 |---|---|---:|---:|---:|---:|---:|---|
-| LinearRegression | baseline | 53838.78 | 46562.25 | 0.2488 | 0.2555 | 0.19 | Linear baseline on raw bank attributes |
-| GradientBoosting | improved | 51212.90 | 41659.21 | 0.3203 | 0.3497 | 20.58 | Engineered features + regularized GradientBoostingRegressor |
-| XGBRegressor | improved | 51198.92 | 41646.55 | 0.3207 | 0.3532 | 1.12 | Engineered features + regularized XGBRegressor |
+| LinearRegression | baseline | 53838.78 | 46562.25 | 0.2488 | 0.2555 | 0.10 | Linear baseline on raw bank attributes |
+| GradientBoosting | improved | 51212.90 | 41659.21 | 0.3203 | 0.3497 | 5.20 | Engineered features + regularized GradientBoostingRegressor |
+| XGBRegressor | improved | 51198.92 | 41646.55 | 0.3207 | 0.3532 | 0.37 | Engineered features + regularized XGBRegressor |
 
 ![Balance Regression Comparison](figures/balance_regression.png)
 
@@ -56,8 +56,8 @@ Generated automatically from [`experiments/results.csv`](../experiments/results.
 
 | Algorithm | Role | Rules Found | Avg Lift | Max Lift | Avg Confidence | Time (s) | Notes |
 |---|---|---:|---:|---:|---:|---:|---|
-| Apriori | baseline | 12 | 5.276 | 13.596 | 0.673 | 0.06 | Germany baskets (404 invoices), min_support=0.05 |
-| FP-Growth | improved | 34 | 5.385 | 18.074 | 0.688 | 0.50 | Germany baskets (404 invoices), min_support=0.04 |
+| Apriori | baseline | 34 | 5.385 | 18.074 | 0.688 | 0.0190 | Germany baskets (404 invoices), min_support=0.04, min_conf=0.5 |
+| FP-Growth | improved | 34 | 5.385 | 18.074 | 0.688 | 0.0530 | Germany baskets (404 invoices), identical thresholds (min_support=0.04); exact same rules as Apriori (0.37x runtime ratio) |
 
 ![Association Rules Support vs Lift](figures/association_rules.png)
 
@@ -65,16 +65,16 @@ Generated automatically from [`experiments/results.csv`](../experiments/results.
 
 | Model | Role | Precision@5 | Recall@5 | Hit Rate@5 | Hit Rate@10 | Evaluated Users | Time (s) | Notes |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| PopularityBaseline | baseline | 0.0507 | 0.0196 | 0.2090 | 0.3284 | 67 | 0.26 | Top-N most popular unseen items (Germany) |
-| ItemBasedCF_Cosine | improved | 0.0597 | 0.0175 | 0.2090 | 0.3134 | 67 | 0.47 | Item-item cosine similarity on log1p quantities (Germany) |
+| PopularityBaseline | baseline | 0.0265 | 0.0133 | 0.1188 | 0.1966 | 2736 | 0.57 | Top-N popular unseen items (All Countries, top 500 items) |
+| ItemBasedCF_Cosine | improved | 0.0575 | 0.0282 | 0.2069 | 0.2979 | 2736 | 1.15 | Item-item cosine similarity on log1p quantities (All Countries, 2736 holdout users) |
 
 ## 7. Time Series Forecasting — KSE-100 Daily Index (Chronological Split)
 
 | Model | Role | RMSE | MAE | MAPE (%) | Directional Acc | Time (s) | Notes |
 |---|---|---:|---:|---:|---:|---:|---|
 | NaivePersistence | baseline | 583.48 | 272.50 | 0.849 | 0.0000 | 0.00 | Random-walk benchmark: next Close = today Close |
-| ARIMA(1,1,1) | baseline | 583.10 | 273.54 | 0.851 | 0.5152 | 0.59 | Classical univariate ARIMA(1,1,1) fitted strictly on train split |
-| XGBoost_LagRolling | improved | 581.92 | 271.88 | 0.846 | 0.5601 | 0.27 | Regularized XGBoost predicting next-day return from causal lag/rolling features |
+| ARIMA(1,1,1) | baseline | 583.10 | 273.54 | 0.851 | 0.5152 | 0.30 | Classical univariate ARIMA(1,1,1) fitted strictly on train split |
+| XGBoost_LagRolling | improved | 583.04 | 275.21 | 0.852 | 0.5470 | 1.47 | TimeSeriesSplit CV on train (val_RMSE=176.48, depth=3, reg_lambda=25.0); evaluated once on held-out test split |
 
 ![KSE-100 Forecast Comparison](figures/kse100_forecast.png)
 
@@ -83,13 +83,17 @@ Generated automatically from [`experiments/results.csv`](../experiments/results.
 1. **Best-Performing Models:**
    - **Churn Classification (Leakage-Free):** Non-linear tree ensembles (RandomForest / XGBoost) and the Keras ANN substantially outperform the Logistic Regression baseline on ROC-AUC and F1 because churn depends strongly on non-linear interactions (`Age`, `NumOfProducts`, `IsActiveMember`, and `Geography`).
    - **Target Leakage Ablation (`Complain`):** Including `Complain` inflates ROC-AUC/Accuracy to ~0.998+ due to 99.86% post-hoc agreement with `Exited`. We explicitly exclude `Complain` from production models and log both runs above.
-   - **Balance Regression:** Gradient Boosting outperforms Linear Regression because 36.17% of accounts have an exact zero balance, creating a sharp non-linear boundary tied to `Geography` and `NumOfProducts`.
-   - **KSE-100 Forecasting:** Financial daily indices closely follow a random walk, making Naive persistence a very tough 1-step benchmark; training XGBoost on stationary lag/rolling return features avoids tree extrapolation failure across the 2008–2023 price range.
-2. **Overfitting vs Underfitting Signs:**
+   - **Balance Regression (Leakage-Free Verified):** Gradient Boosting / XGBoost outperform Linear Regression because 36.17% of accounts have an exact zero balance, creating a sharp non-linear boundary tied to `Geography` and `NumOfProducts`. Verified programmatically that zero `Balance`-derived features (`IsZeroBalance`, `BalanceSalaryRatio`) enter the balance model.
+   - **Association Rules (Identical Thresholds):** Apriori and FP-Growth are run with identical `min_support=0.04`, `min_confidence=0.5`, `min_lift=1.2`, and `max_len=3`, yielding the exact same rule set while comparing runtime.
+   - **Recommendation (Large Holdout):** Evaluated on all repeat customers (2+ invoices) via chronological leave-last-invoice-out across the top-500 product catalog (raw mode evaluates thousands of users; sample mode evaluates Germany only and is flagged for small-sample statistical noise).
+   - **KSE-100 Forecasting (Train-Only CV):** XGBoost hyperparameters are selected exclusively via `TimeSeriesSplit` inside the 80% chronological training window and evaluated once on the held-out 20% test window. Daily stock indices behave near a random walk, so RMSE gains over Naive/ARIMA are modest while directional accuracy provides a small positive edge.
+2. **Validation Hygiene (Zero Test-Set Tuning):**
+   - No hyperparameters are tuned on test splits anywhere: Churn ANN early stopping uses an internal validation slice of `x_train`; KSE-100 uses `TimeSeriesSplit` strictly on `train_df`; Balance and Churn tree models use fixed regularized settings.
+3. **Overfitting vs Underfitting Signs:**
    - Linear baselines (Logistic Regression, Linear Regression) exhibit mild underfitting on non-linear tabular patterns (similar, lower train & test scores).
    - Deeper tree ensembles show a noticeable train-vs-test gap (mild overfitting) that is controlled using constrained `max_depth`, `min_samples_leaf`, and regularization (`reg_lambda`, `subsample`).
    - The Keras ANN uses `Dropout` and `EarlyStopping` to prevent memorization.
-3. **Data Quality Issues Impacting Models:**
+4. **Data Quality Issues Impacting Models:**
    - **Bank Churn:** Target leakage in `Complain` (dropped), class imbalance (20.4% churn, handled with balanced class weights), and zero-inflated `Balance`.
    - **Online Retail:** 24.9% missing `CustomerID`, 9,288 cancelled `C*` invoices, and non-product fee codes (`POSTAGE`, `DOT`) filtered before basket & CF modeling.
    - **KSE-100:** Concatenated raw CSV with 3,221 shifted PSX rows (realigned), a 366-day calendar gap (`2021-02-23` → `2022-02-24`) with a level jump, and 100% missing `Volume` throughout 2022–2023 (excluded from predictive features).

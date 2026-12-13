@@ -58,3 +58,4 @@ def build_kse100_supervised_features(df: pd.DataFrame) -> pd.DataFrame:
 
     needed = list(KSE_LAG_FEATURE_COLS) + ["TargetClose", "TargetReturn"]
     return out.dropna(subset=needed).reset_index(drop=True)
+

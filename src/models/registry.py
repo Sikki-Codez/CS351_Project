@@ -128,3 +128,4 @@ def load_latest_artifact(
         raise FileNotFoundError(f"Artifact file missing: {artifact_path}")
     artifact = joblib.load(artifact_path)
     return artifact, info
+

@@ -91,6 +91,12 @@ def train(
     y = df_feat["Balance"].to_numpy(dtype=float)
     x_all = df_feat.drop(columns=["Balance", "Exited"])
 
+    # Guard against any Balance-derived target leakage features
+    forbidden = {"Balance", "IsZeroBalance", "BalanceSalaryRatio"}
+    leaked = forbidden.intersection(x_all.columns)
+    if leaked:
+        raise ValueError(f"Balance regression feature matrix contains target leakage: {leaked}")
+
     x_train, x_test, y_train, y_test = train_test_split(
         x_all, y, test_size=0.2, random_state=seed
     )
@@ -269,3 +275,4 @@ def predict(
         }
         for val in preds
     ]
+

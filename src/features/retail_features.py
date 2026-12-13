@@ -68,3 +68,4 @@ def build_customer_item_matrix(df: pd.DataFrame) -> pd.DataFrame:
         .astype(float)
     )
     return matrix
+

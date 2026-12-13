@@ -108,11 +108,12 @@ def generate_experiments_markdown(
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     lines: list[str] = [
-        "# ML Experiments & Baseline vs Improved Comparison",
+        "# AlphaFlow — ML Experiments & Baseline vs Improved Comparison",
         "",
         "Generated automatically from [`experiments/results.csv`](../experiments/results.csv). "
-        "All seven ML tasks in the **Financial Intelligence Platform (Economics & Finance)** "
-        "are evaluated with reproducible splits (`RANDOM_SEED=42`).",
+        "All seven ML tasks in **AlphaFlow — Financial Intelligence Platform "
+        "(Economics & Finance)** are evaluated with reproducible splits (`RANDOM_SEED=42`) "
+        "and **zero test-set hyperparameter tuning**.",
         "",
     ]
 
@@ -219,7 +220,7 @@ def generate_experiments_markdown(
                     f"{_format_metric(m, 'avg_lift', 3)} | "
                     f"{_format_metric(m, 'max_lift', 3)} | "
                     f"{_format_metric(m, 'avg_confidence', 3)} | "
-                    f"{row['train_time_sec']:.2f} | {row['notes'] or ''} |"
+                    f"{row['train_time_sec']:.4f} | {row['notes'] or ''} |"
                 )
             lines.append("")
             lines.append("![Association Rules Support vs Lift](figures/association_rules.png)")
@@ -275,21 +276,36 @@ def generate_experiments_markdown(
             "   - **Target Leakage Ablation (`Complain`):** Including `Complain` inflates "
             "ROC-AUC/Accuracy to ~0.998+ due to 99.86% post-hoc agreement with `Exited`. "
             "We explicitly exclude `Complain` from production models and log both runs above.",
-            "   - **Balance Regression:** Gradient Boosting outperforms Linear Regression "
-            "because 36.17% of accounts have an exact zero balance, creating a sharp "
-            "non-linear boundary tied to `Geography` and `NumOfProducts`.",
-            "   - **KSE-100 Forecasting:** Financial daily indices closely follow a random "
-            "walk, making Naive persistence a very tough 1-step benchmark; training XGBoost "
-            "on stationary lag/rolling return features avoids tree extrapolation failure "
-            "across the 2008–2023 price range.",
-            "2. **Overfitting vs Underfitting Signs:**",
+            "   - **Balance Regression (Leakage-Free Verified):** Gradient Boosting / XGBoost "
+            "outperform Linear Regression because 36.17% of accounts have an exact zero "
+            "balance, creating a sharp non-linear boundary tied to `Geography` and "
+            "`NumOfProducts`. Verified programmatically that zero `Balance`-derived "
+            "features (`IsZeroBalance`, `BalanceSalaryRatio`) enter the balance model.",
+            "   - **Association Rules (Identical Thresholds):** Apriori and FP-Growth are "
+            "run with identical `min_support=0.04`, `min_confidence=0.5`, `min_lift=1.2`, "
+            "and `max_len=3`, yielding the exact same rule set while comparing runtime.",
+            "   - **Recommendation (Large Holdout):** Evaluated on all repeat customers "
+            "(2+ invoices) via chronological leave-last-invoice-out across the top-500 "
+            "product catalog (raw mode evaluates thousands of users; sample mode evaluates "
+            "Germany only and is flagged for small-sample statistical noise).",
+            "   - **KSE-100 Forecasting (Train-Only CV):** XGBoost hyperparameters are "
+            "selected exclusively via `TimeSeriesSplit` inside the 80% chronological "
+            "training window and evaluated once on the held-out 20% test window. Daily "
+            "stock indices behave near a random walk, so RMSE gains over Naive/ARIMA are "
+            "modest while directional accuracy provides a small positive edge.",
+            "2. **Validation Hygiene (Zero Test-Set Tuning):**",
+            "   - No hyperparameters are tuned on test splits anywhere: Churn ANN early "
+            "stopping uses an internal validation slice of `x_train`; KSE-100 uses "
+            "`TimeSeriesSplit` strictly on `train_df`; Balance and Churn tree models use "
+            "fixed regularized settings.",
+            "3. **Overfitting vs Underfitting Signs:**",
             "   - Linear baselines (Logistic Regression, Linear Regression) exhibit mild "
             "underfitting on non-linear tabular patterns (similar, lower train & test scores).",
             "   - Deeper tree ensembles show a noticeable train-vs-test gap (mild overfitting) "
             "that is controlled using constrained `max_depth`, `min_samples_leaf`, and "
             "regularization (`reg_lambda`, `subsample`).",
             "   - The Keras ANN uses `Dropout` and `EarlyStopping` to prevent memorization.",
-            "3. **Data Quality Issues Impacting Models:**",
+            "4. **Data Quality Issues Impacting Models:**",
             "   - **Bank Churn:** Target leakage in `Complain` (dropped), class imbalance "
             "(20.4% churn, handled with balanced class weights), and zero-inflated `Balance`.",
             "   - **Online Retail:** 24.9% missing `CustomerID`, 9,288 cancelled `C*` invoices, "

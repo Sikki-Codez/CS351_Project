@@ -196,3 +196,4 @@ def predict(
         }
         for row in transformed
     ]
+

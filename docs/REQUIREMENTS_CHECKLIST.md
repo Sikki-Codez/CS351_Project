@@ -3,7 +3,7 @@
 **Course:** CS351 Artificial Intelligence — Faculty of Computer Science and Engineering, GIKI  
 **Instructor:** Dr. Ali Imran Sandhu  
 **Submission Deadline:** Friday, 18 December 2026  
-**Project Title:** Financial Intelligence Platform — End-to-End Machine Learning Deployment & MLOps Pipeline  
+**Project Title:** AlphaFlow — Financial Intelligence Platform (End-to-End ML Deployment & MLOps Pipeline)  
 **Selected Domain:** Economics & Finance  
 **Source of Truth:** [`CS351_Project_Statement_ML_Engineering (1).pdf`](./CS351_Project_Statement_ML_Engineering%20(1).pdf)
 

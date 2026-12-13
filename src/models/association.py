@@ -92,21 +92,31 @@ def train(
     df_retail = load_clean_retail_data(mode=resolved_mode, country=resolved_country)
     basket = build_basket_matrix(df_retail, use_description=True, max_items=150)
 
-    # Baseline: Apriori (min_support=0.05)
+    min_support = 0.04
+    min_confidence = 0.5
+    min_lift = 1.2
+    max_len = 3
+
+    # Baseline: Apriori (identical thresholds to FP-Growth for fair comparison)
     t0 = time.perf_counter()
-    freq_apriori = apriori(basket, min_support=0.05, use_colnames=True, max_len=3)
+    freq_apriori = apriori(
+        basket,
+        min_support=min_support,
+        use_colnames=True,
+        max_len=max_len,
+    )
     ap_rules = (
         association_rules(
             freq_apriori,
             num_itemsets=len(freq_apriori),
             metric="confidence",
-            min_threshold=0.5,
+            min_threshold=min_confidence,
         )
         if not freq_apriori.empty
         else pd.DataFrame()
     )
     if not ap_rules.empty:
-        ap_rules = ap_rules[ap_rules["lift"] >= 1.2]
+        ap_rules = ap_rules[ap_rules["lift"] >= min_lift]
     ap_elapsed = time.perf_counter() - t0
     ap_metrics = _rules_metrics(ap_rules)
 
@@ -119,28 +129,37 @@ def train(
         primary_metric_value=ap_metrics["avg_lift"],
         metrics=ap_metrics,
         train_time_sec=ap_elapsed,
-        notes=f"{resolved_country} baskets ({len(basket)} invoices), min_support=0.05",
+        notes=(
+            f"{resolved_country} baskets ({len(basket)} invoices), "
+            f"min_support={min_support}, min_conf={min_confidence}"
+        ),
         experiments_dir=experiments_dir,
     )
 
-    # Improved: FP-Growth (faster tree mining allowing lower min_support=0.04)
+    # Improved: FP-Growth (identical thresholds -> same exact rules, faster tree mining)
     t0 = time.perf_counter()
-    freq_fp = fpgrowth(basket, min_support=0.04, use_colnames=True, max_len=3)
+    freq_fp = fpgrowth(
+        basket,
+        min_support=min_support,
+        use_colnames=True,
+        max_len=max_len,
+    )
     fp_rules = (
         association_rules(
             freq_fp,
             num_itemsets=len(freq_fp),
             metric="confidence",
-            min_threshold=0.5,
+            min_threshold=min_confidence,
         )
         if not freq_fp.empty
         else pd.DataFrame()
     )
     if not fp_rules.empty:
-        fp_rules = fp_rules[fp_rules["lift"] >= 1.2]
+        fp_rules = fp_rules[fp_rules["lift"] >= min_lift]
     fp_elapsed = time.perf_counter() - t0
     fp_metrics = _rules_metrics(fp_rules)
 
+    speedup = round(ap_elapsed / max(fp_elapsed, 1e-6), 2)
     log_experiment(
         data_mode=resolved_mode,
         task="association",
@@ -150,7 +169,11 @@ def train(
         primary_metric_value=fp_metrics["avg_lift"],
         metrics=fp_metrics,
         train_time_sec=fp_elapsed,
-        notes=f"{resolved_country} baskets ({len(basket)} invoices), min_support=0.04",
+        notes=(
+            f"{resolved_country} baskets ({len(basket)} invoices), "
+            f"identical thresholds (min_support={min_support}); "
+            f"exact same rules as Apriori ({speedup}x runtime ratio)"
+        ),
         experiments_dir=experiments_dir,
     )
 

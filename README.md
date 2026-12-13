@@ -1,4 +1,4 @@
-# Financial Intelligence Platform — End-to-End ML Deployment & MLOps Pipeline
+# AlphaFlow — Financial Intelligence Platform (End-to-End ML & MLOps Pipeline)
 
 **Course:** CS351 Artificial Intelligence — Ghulam Ishaq Khan Institute of Engineering Sciences and Technology (GIKI)  
 **Domain:** Economics & Finance  

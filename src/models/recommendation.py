@@ -153,17 +153,31 @@ def train(
     *,
     mode: str | None = None,
     country: str | None = None,
+    max_items: int = 500,
     models_dir: Path | None = None,
     experiments_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Evaluate Popularity baseline vs Item-Based CF and save full CF artifact."""
+    """Evaluate Popularity baseline vs Item-Based CF and save full CF artifact.
+
+    Uses all countries available in the cleaned dataset by default (so ``raw``
+    mode evaluates on ~2,800+ repeat customers across the UK & Europe for high
+    statistical power, while ``sample`` mode uses the committed Germany subset).
+    Restricting the item-similarity catalog to the top ``max_items`` products
+    keeps cosine similarity fast and memory-light.
+    """
     settings = get_settings()
     resolved_mode = mode or settings.data_mode
-    resolved_country = country if country is not None else settings.retail_default_country
+    scope_label = country if country is not None else (
+        "All Countries" if resolved_mode == "raw" else settings.retail_default_country
+    )
 
     df_retail = filter_product_lines(
-        load_clean_retail_data(mode=resolved_mode, country=resolved_country)
+        load_clean_retail_data(mode=resolved_mode, country=country)
     )
+    if max_items is not None and df_retail["StockCode"].nunique() > max_items:
+        top_codes = df_retail["StockCode"].value_counts().head(max_items).index
+        df_retail = df_retail[df_retail["StockCode"].isin(top_codes)].copy()
+
     train_df, ground_truth = _split_leave_last_invoice(df_retail)
 
     train_matrix = build_customer_item_matrix(train_df)
@@ -182,6 +196,11 @@ def train(
         lambda cid, k: _recommend_popularity(cid, train_matrix, train_popular, k),
     )
     pop_elapsed = time.perf_counter() - t0
+    noise_note = (
+        "; small sample—metrics subject to statistical noise"
+        if pop_metrics["evaluated_users"] < 200
+        else ""
+    )
     log_experiment(
         data_mode=resolved_mode,
         task="recommendation",
@@ -191,7 +210,10 @@ def train(
         primary_metric_value=pop_metrics["hit_rate_at_5"],
         metrics=pop_metrics,
         train_time_sec=pop_elapsed,
-        notes=f"Top-N most popular unseen items ({resolved_country})",
+        notes=(
+            f"Top-N popular unseen items ({scope_label}, "
+            f"top {min(max_items, df_retail['StockCode'].nunique())} items){noise_note}"
+        ),
         experiments_dir=experiments_dir,
     )
 
@@ -214,7 +236,10 @@ def train(
         primary_metric_value=cf_metrics["hit_rate_at_5"],
         metrics=cf_metrics,
         train_time_sec=cf_elapsed,
-        notes=f"Item-item cosine similarity on log1p quantities ({resolved_country})",
+        notes=(
+            f"Item-item cosine similarity on log1p quantities ({scope_label}, "
+            f"{cf_metrics['evaluated_users']} holdout users){noise_note}"
+        ),
         experiments_dir=experiments_dir,
     )
 
@@ -236,7 +261,7 @@ def train(
 
     artifact = {
         "model_name": "ItemBasedCF_Cosine",
-        "country": resolved_country,
+        "country": scope_label,
         "user_item_matrix": full_matrix,
         "item_similarity": full_sim,
         "popular_items": full_popular,
@@ -248,7 +273,7 @@ def train(
         metrics=cf_metrics,
         metadata={
             "data_mode": resolved_mode,
-            "country": resolved_country,
+            "scope": scope_label,
             "n_customers": int(full_matrix.shape[0]),
             "n_items": int(full_matrix.shape[1]),
         },
@@ -339,3 +364,4 @@ def similar_items(
             for item_code, score in sims.items()
         ],
     }
+

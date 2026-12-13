@@ -11,6 +11,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.model_selection import TimeSeriesSplit
 from statsmodels.tsa.arima.model import ARIMA
 from xgboost import XGBRegressor
 
@@ -87,6 +88,50 @@ def _plot_kse_forecast(
     plt.close(fig)
 
 
+def _tune_xgb_on_train_cv(
+    x_train: np.ndarray,
+    y_train_ret: np.ndarray,
+    train_close: np.ndarray,
+    train_next_close: np.ndarray,
+    *,
+    seed: int,
+) -> tuple[dict[str, Any], float]:
+    """Select XGBoost hyperparameters strictly via TimeSeriesSplit on train data."""
+    param_grid = [
+        {"n_estimators": 80, "max_depth": 2, "learning_rate": 0.01, "reg_lambda": 25.0},
+        {"n_estimators": 120, "max_depth": 2, "learning_rate": 0.02, "reg_lambda": 15.0},
+        {"n_estimators": 150, "max_depth": 3, "learning_rate": 0.02, "reg_lambda": 25.0},
+        {"n_estimators": 100, "max_depth": 2, "learning_rate": 0.01, "reg_lambda": 50.0},
+    ]
+    n_splits = 3 if len(x_train) >= 120 else 2
+    tscv = TimeSeriesSplit(n_splits=n_splits)
+
+    best_params = param_grid[0]
+    best_cv_rmse = float("inf")
+
+    for params in param_grid:
+        fold_rmses: list[float] = []
+        for tr_idx, val_idx in tscv.split(x_train):
+            model = XGBRegressor(
+                subsample=0.75,
+                colsample_bytree=0.75,
+                random_state=seed,
+                n_jobs=2,
+                **params,
+            )
+            model.fit(x_train[tr_idx], y_train_ret[tr_idx])
+            val_ret = np.clip(model.predict(x_train[val_idx]), -0.05, 0.05)
+            val_pred_close = train_close[val_idx] * (1.0 + val_ret)
+            fold_rmses.append(float(root_mean_squared_error(train_next_close[val_idx], val_pred_close)))
+
+        mean_rmse = float(np.mean(fold_rmses))
+        if mean_rmse < best_cv_rmse:
+            best_cv_rmse = mean_rmse
+            best_params = params
+
+    return best_params, round(best_cv_rmse, 2)
+
+
 def train(
     *,
     mode: str | None = None,
@@ -94,7 +139,7 @@ def train(
     models_dir: Path | None = None,
     experiments_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Train Naive + ARIMA baselines vs XGBoost lag/rolling model on KSE-100."""
+    """Train Naive + ARIMA baselines vs CV-tuned XGBoost lag/rolling model on KSE-100."""
     settings = get_settings()
     resolved_mode = mode or settings.data_mode
     seed = settings.random_seed
@@ -102,7 +147,7 @@ def train(
     df_clean = load_clean_kse100_data(mode=resolved_mode)
     sup = build_kse100_supervised_features(df_clean)
 
-    # Strictly chronological 80/20 split (no shuffling)
+    # Strictly chronological 80/20 split (test set untouched during tuning)
     split_idx = int(len(sup) * 0.8)
     train_df = sup.iloc[:split_idx].copy()
     test_df = sup.iloc[split_idx:].copy()
@@ -110,6 +155,8 @@ def train(
     feature_cols = list(KSE_LAG_FEATURE_COLS)
     x_train = train_df[feature_cols].to_numpy(dtype=float)
     y_train_ret = train_df["TargetReturn"].to_numpy(dtype=float)
+    train_close = train_df["Close"].to_numpy(dtype=float)
+    train_next_close = train_df["TargetClose"].to_numpy(dtype=float)
     x_test = test_df[feature_cols].to_numpy(dtype=float)
 
     prev_close = test_df["Close"].to_numpy(dtype=float)
@@ -136,7 +183,7 @@ def train(
     # 2. Baseline B: ARIMA(1,1,1) on chronological Close series
     t0 = time.perf_counter()
     arima_pred = _arima_one_step_forecast(
-        train_df["Close"].to_numpy(dtype=float),
+        train_close,
         actual_next_close,
     )
     arima_elapsed = time.perf_counter() - t0
@@ -154,17 +201,21 @@ def train(
         experiments_dir=experiments_dir,
     )
 
-    # 3. Improved: XGBoost on stationary lag & rolling return features
+    # 3. Improved: XGBoost tuned via TimeSeriesSplit on train ONLY, evaluated once on test
     t0 = time.perf_counter()
+    best_params, cv_rmse = _tune_xgb_on_train_cv(
+        x_train,
+        y_train_ret,
+        train_close,
+        train_next_close,
+        seed=seed,
+    )
     xgb = XGBRegressor(
-        n_estimators=80,
-        max_depth=2,
-        learning_rate=0.01,
         subsample=0.75,
         colsample_bytree=0.75,
-        reg_lambda=25.0,
         random_state=seed,
         n_jobs=2,
+        **best_params,
     )
     xgb.fit(x_train, y_train_ret)
     pred_ret = np.clip(xgb.predict(x_test), -0.05, 0.05)
@@ -180,7 +231,11 @@ def train(
         primary_metric_value=xgb_metrics["rmse"],
         metrics=xgb_metrics,
         train_time_sec=xgb_elapsed,
-        notes="Regularized XGBoost predicting next-day return from causal lag/rolling features",
+        notes=(
+            f"TimeSeriesSplit CV on train (val_RMSE={cv_rmse}, "
+            f"depth={best_params['max_depth']}, reg_lambda={best_params['reg_lambda']}); "
+            "evaluated once on held-out test split"
+        ),
         experiments_dir=experiments_dir,
     )
 
@@ -194,16 +249,13 @@ def train(
             settings.figures_dir / "kse100_forecast.png",
         )
 
-    # Fit final serving XGBoost on all supervised rows for future horizon forecasting
+    # Fit final serving XGBoost on all supervised rows using the CV-selected hyperparameters
     final_xgb = XGBRegressor(
-        n_estimators=80,
-        max_depth=2,
-        learning_rate=0.01,
         subsample=0.75,
         colsample_bytree=0.75,
-        reg_lambda=25.0,
         random_state=seed,
         n_jobs=2,
+        **best_params,
     )
     final_xgb.fit(sup[feature_cols].to_numpy(dtype=float), sup["TargetReturn"].to_numpy(dtype=float))
 
@@ -215,6 +267,7 @@ def train(
         "model": final_xgb,
         "feature_columns": feature_cols,
         "recent_history": recent_history,
+        "selected_params": best_params,
     }
     version, version_dir = save_versioned_artifact(
         task="kse100",
@@ -224,6 +277,8 @@ def train(
             "data_mode": resolved_mode,
             "train_rows": int(len(train_df)),
             "test_rows": int(len(test_df)),
+            "cv_val_rmse": cv_rmse,
+            "selected_params": best_params,
             "last_observed_date": str(df_clean["Date"].max().date()),
             "last_observed_close": round(float(df_clean["Close"].iloc[-1]), 2),
         },
