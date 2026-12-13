@@ -42,6 +42,17 @@
 
 ---
 
+## Phase 3 — AlphaFlow FastAPI Serving Layer
+- [x] Implement startup `ModelStore` (`src/api/model_store.py`) loading `models/<task>/latest.json` once at startup with graceful HTTP 503 on missing models
+- [x] Implement Pydantic v2 schemas (`src/api/schemas.py`) with validation and `model_version` in responses
+- [x] Implement structured JSON logging & latency middleware (`src/api/logging_config.py`)
+- [x] Implement all 9 endpoints in `src/api/main.py` (`/health`, `/predict/churn`, `/predict/churn/batch`, `/predict/balance`, `/segment`, `/recommend/{customer_id}`, `/similar-items/{stock_code}`, `/rules`, `/forecast/kse100`)
+- [x] Add `Makefile` (`train-sample`, `train-raw`, `api`, `lint`, `test`)
+- [x] Verify all 9 endpoints + 400/404/503 error paths via `TestClient`
+- [x] Commit Phase 3 and push to `origin/main`
+
+---
+
 ## Domain & Multi-Task ML Scope (PDF Page 1)
 - [ ] Clearly state selected domain (**Economics & Finance**) in README and project report introduction
 - [x] Include all 7 required ML tasks within one cohesive Financial Intelligence Platform workflow:
@@ -56,17 +67,17 @@
 ---
 
 ## Objective 1 — Build and Deploy ML Models with FastAPI (PDF Page 2)
-- [ ] Train and version all ML task models (`train()` / `predict()`, saved under `models/<task>/<version>/` with `metrics.json` and `latest` pointer)
-- [ ] Serve real-time predictions via FastAPI (`src/api/`)
-- [ ] Handle multiple input types:
-  - [ ] Health check: `GET /health`
-  - [ ] JSON structured payload: `POST /predict/churn`, `POST /segment`
-  - [ ] File upload (CSV batch): `POST /predict/churn/batch`
-  - [ ] Numeric features payload: `POST /predict/balance`
-  - [ ] Path & query parameters: `GET /recommend/{customer_id}`, `GET /similar-items/{stock_code}`, `GET /rules`, `GET /forecast/kse100?horizon=N`
-- [ ] Load models efficiently once at application startup
-- [ ] Pydantic request/response schemas with model version included in responses
-- [ ] Structured logging, proper error handling, and clean maintainable code structure
+- [x] Train and version all ML task models (`train()` / `predict()`, saved under `models/<task>/<version>/` with `metrics.json` and `latest` pointer)
+- [x] Serve real-time predictions via FastAPI (`src/api/`)
+- [x] Handle multiple input types:
+  - [x] Health check: `GET /health`
+  - [x] JSON structured payload: `POST /predict/churn`, `POST /segment`
+  - [x] File upload (CSV batch): `POST /predict/churn/batch`
+  - [x] Numeric features payload: `POST /predict/balance`
+  - [x] Path & query parameters: `GET /recommend/{customer_id}`, `GET /similar-items/{stock_code}`, `GET /rules`, `GET /forecast/kse100?horizon=N`
+- [x] Load models efficiently once at application startup
+- [x] Pydantic request/response schemas with model version included in responses
+- [x] Structured logging, proper error handling, and clean maintainable code structure
 
 ---
 
@@ -135,7 +146,7 @@
 
 ## Expected Deliverables (PDF Page 3)
 ### 1. Source Code Repository (GitHub)
-- [ ] FastAPI application (`src/api/`)
+- [x] FastAPI application (`src/api/`)
 - [ ] Prefect workflow (`flows/training_flow.py`)
 - [ ] `Dockerfile` and `docker-compose.yml`
 - [x] ML model training scripts (`src/models/`)
