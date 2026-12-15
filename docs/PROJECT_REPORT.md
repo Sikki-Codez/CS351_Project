@@ -15,11 +15,11 @@
 Financial markets—specifically emerging markets like the **Pakistan Stock Exchange (PSX)**—generate noisy, non-stationary time series affected by corporate actions (stock splits, bonus issues), liquidity disparities, and macroeconomic regime shifts. Most academic ML projects stop at static notebooks without addressing data leakage, model versioning, automated drift/integrity testing, workflow orchestration, containerization, or continuous delivery.
 
 ### Problem Statement
-**AlphaFlow** solves this gap by designing, testing, orchestrating, containerizing, and deploying a production-grade, end-to-end MLOps system for the **KSE-100 index and its 100 constituent equities**. Rather than bloated GPU dependencies or disconnected toy models, AlphaFlow unifies **all seven required machine learning task families** using **5 lean, CPU-efficient core algorithms** (**HistGradientBoosting**, **K-Means**, **PCA**, **FP-Growth**, and **Hybrid Cosine Similarity**, evaluated against lightweight baselines):
+**AlphaFlow** solves this gap by designing, testing, orchestrating, containerizing, and deploying a production-grade, end-to-end MLOps system for the **KSE-100 index and its 100 constituent equities**. Rather than bloated GPU dependencies or disconnected toy models, AlphaFlow unifies **all seven required machine learning task families** using clean, CPU-efficient algorithms (**Decision Tree**, **Random Forest**, **Artificial Neural Network (`MLPRegressor`)**, **K-Means**, **PCA**, **FP-Growth**, and **Hybrid Cosine Similarity**):
 
-1. **Time Series Forecasting** — Next-day and multi-step KSE-100 index & stock return forecasting (`HistGradientBoostingRegressor` vs Naive baseline)
-2. **Classification** — Next-5-trading-day stock direction (`HistGradientBoostingClassifier` vs LogisticRegression baseline)
-3. **Regression** — Next-5-trading-day stock return & annualized volatility estimation (`HistGradientBoostingRegressor` vs Ridge/Naive baseline)
+1. **Time Series Forecasting** — Next-day and multi-step KSE-100 index & stock return forecasting (`ANN MLPRegressor` vs Naive baseline)
+2. **Classification** — Next-5-trading-day stock direction (`RandomForestClassifier` vs `DecisionTreeClassifier` baseline)
+3. **Regression** — Next-5-trading-day stock return & annualized volatility estimation (`RandomForestRegressor` vs `DecisionTreeRegressor`/Naive baseline)
 4. **Clustering** — Unsupervised stock risk/return segmentation & market volatility regimes (`K-Means`)
 5. **Dimensionality Reduction** — Statistical factor decomposition of the cross-sectional stock-return matrix (`PCA`)
 6. **Association Rules** — Mining daily market and sector co-movement / lead-lag events (`FP-Growth`)

@@ -1,4 +1,4 @@
-"""Task 3: Pooled Next-5-Day Return & Volatility Regression (Naive vs Ridge vs HistGB)."""
+"""Task 3: Pooled Next-5-Day Return & Volatility Regression (Decision Tree vs Random Forest)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,9 @@ import matplotlib
 import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyRegressor
-from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.linear_model import Ridge
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeRegressor
 
 from src.config import get_settings
 from src.evaluation.experiment_logger import log_experiment
@@ -49,23 +47,24 @@ def _train_single_target(
     n_va = _reg_metrics(y_va, naive.predict(X_va))
     n_te = _reg_metrics(y_te, naive.predict(X_te))
 
-    ridge = Pipeline([("scaler", StandardScaler()), ("reg", Ridge(alpha=10.0))])
-    ridge.fit(X_tr, y_tr)
-    r_tr = _reg_metrics(y_tr, ridge.predict(X_tr))
-    r_va = _reg_metrics(y_va, ridge.predict(X_va))
-    r_te = _reg_metrics(y_te, ridge.predict(X_te))
+    dt = DecisionTreeRegressor(max_depth=5, min_samples_leaf=25, random_state=42)
+    dt.fit(X_tr, y_tr)
+    d_tr = _reg_metrics(y_tr, dt.predict(X_tr))
+    d_va = _reg_metrics(y_va, dt.predict(X_va))
+    d_te = _reg_metrics(y_te, dt.predict(X_te))
 
-    hgb = HistGradientBoostingRegressor(
-        max_depth=4,
-        learning_rate=0.03,
-        max_iter=150 if mode == "full" else 80,
-        l2_regularization=5.0,
+    rf = RandomForestRegressor(
+        n_estimators=120 if mode == "full" else 70,
+        max_depth=7,
+        min_samples_leaf=20,
+        max_features="sqrt",
         random_state=42,
+        n_jobs=-1,
     )
-    hgb.fit(X_tr, y_tr)
-    h_tr = _reg_metrics(y_tr, hgb.predict(X_tr))
-    h_va = _reg_metrics(y_va, hgb.predict(X_va))
-    h_te = _reg_metrics(y_te, hgb.predict(X_te))
+    rf.fit(X_tr, y_tr)
+    rf_tr = _reg_metrics(y_tr, rf.predict(X_tr))
+    rf_va = _reg_metrics(y_va, rf.predict(X_va))
+    rf_te = _reg_metrics(y_te, rf.predict(X_te))
 
     log_experiment(
         task=task_label,
@@ -81,8 +80,8 @@ def _train_single_target(
     )
 
     candidates = [
-        ("Ridge", ridge, r_tr, r_va, r_te),
-        ("HistGradientBoosting", hgb, h_tr, h_va, h_te),
+        ("DecisionTreeRegressor", dt, d_tr, d_va, d_te),
+        ("RandomForestRegressor", rf, rf_tr, rf_va, rf_te),
     ]
     winner_name, winner_model, w_tr, w_va, w_te = min(candidates, key=lambda c: c[3]["rmse"])
 
@@ -90,7 +89,7 @@ def _train_single_target(
         log_experiment(
             task=task_label,
             model_name=name,
-            variant="baseline" if name == "Ridge" else "improved",
+            variant="baseline" if name == "DecisionTreeRegressor" else "improved",
             mode=mode,
             primary_metric="rmse",
             primary_value=te_m["rmse"],
@@ -103,8 +102,8 @@ def _train_single_target(
     summary = {
         "selected_model": winner_name,
         "naive_mean_test": n_te,
-        "ridge_test": r_te,
-        "hgb_test": h_te,
+        "decision_tree_test": d_te,
+        "rf_test": rf_te,
         "winner_train": w_tr,
         "winner_val": w_va,
         "winner_test": w_te,
@@ -160,10 +159,14 @@ def train(
         ]:
             vals = [
                 summ["naive_mean_test"]["rmse"],
-                summ["ridge_test"]["rmse"],
-                summ["hgb_test"]["rmse"],
+                summ["decision_tree_test"]["rmse"],
+                summ["rf_test"]["rmse"],
             ]
-            ax.bar(["NaiveMean", "Ridge", "HistGB"], vals, color=["#aeb6bf", "#85c1e9", "#58d68d"])
+            ax.bar(
+                ["NaiveMean", "DecisionTree", "RandomForest"],
+                vals,
+                color=["#aeb6bf", "#85c1e9", "#58d68d"],
+            )
             ax.set_title(title)
             ax.set_ylabel("RMSE")
         plt.tight_layout()

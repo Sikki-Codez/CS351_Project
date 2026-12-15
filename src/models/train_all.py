@@ -54,7 +54,7 @@ def train_all(
 
     outputs: dict[str, Any] = {"mode": mode, "feature_meta": feat_meta}
 
-    logger.info("[1/8] Training Time Series (KSE-100 Naive vs ARIMA vs HistGradientBoosting)...")
+    logger.info("[1/8] Training Time Series (KSE-100 Naive vs ANN MLPRegressor)...")
     outputs["timeseries"] = timeseries.train(
         index_df, mode=mode, models_dir=models_dir, results_csv=res_csv, save_plots=do_plots
     )

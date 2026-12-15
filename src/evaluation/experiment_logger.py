@@ -125,8 +125,8 @@ def generate_experiments_markdown(
             block = regression_metrics.get(key, {})
             for m_label, m_key in [
                 ("NaiveMeanBaseline", "naive_mean_test"),
-                ("Ridge", "ridge_test"),
-                ("HistGradientBoosting", "hgb_test"),
+                ("DecisionTreeRegressor", "decision_tree_test"),
+                ("RandomForestRegressor", "rf_test"),
             ]:
                 m = block.get(m_key, {})
                 if m:
@@ -262,8 +262,8 @@ def generate_experiments_markdown(
             "",
             "## Generated Figures (`docs/figures/`)",
             "",
-            "- `ts_kse100_forecast.png` — KSE-100 test forecast (Naive vs ARIMA vs HistGB)",
-            "- `classification_comparison.png` — Next-5-day direction (LogReg vs RF vs HistGB)",
+            "- `ts_kse100_forecast.png` — KSE-100 test forecast (Naive vs ANN)",
+            "- `classification_comparison.png` — Next-5-day direction (DT vs Random Forest)",
             "- `regression_comparison.png` — Next-5-day return & volatility RMSE comparison",
             "- `clustering_stock_segments.png` — KMeans silhouette & stock risk-return clusters",
             "- `clustering_market_regimes.png` — KSE-100 volatility regime timeline",

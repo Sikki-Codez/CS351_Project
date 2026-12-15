@@ -92,7 +92,7 @@ def test_ml_model_performance_thresholds(tmp_path: Path) -> None:
     )
 
     # 1. Time-series return RMSE must be finite and reasonable (< 5% daily RMSE)
-    ts_rmse = out["timeseries"]["metrics"]["hgb_test"]["rmse_return"]
+    ts_rmse = out["timeseries"]["metrics"]["ann_test"]["rmse_return"]
     assert 0.0 < ts_rmse < 0.05, f"Unexpectedly high index return RMSE: {ts_rmse}"
 
     # 2. Classification ROC-AUC must not collapse (sanity floor >= 0.40 on small sample test)

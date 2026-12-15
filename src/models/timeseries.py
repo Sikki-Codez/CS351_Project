@@ -8,8 +8,10 @@ from typing import Any
 import matplotlib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from src.config import get_settings
 from src.evaluation.experiment_logger import log_experiment
@@ -50,7 +52,7 @@ def train(
     results_csv: Path | None = None,
     save_plots: bool = True,
 ) -> dict[str, Any]:
-    """Train Naive persistence baseline vs tuned HistGradientBoosting on KSE-100 index."""
+    """Train Naive persistence baseline vs CPU Artificial Neural Network (MLP) on KSE-100 index."""
     feat_df = build_index_features(index_df, horizon=1)
     split = chronological_embargo_split(feat_df, embargo_days=5)
 
@@ -65,20 +67,31 @@ def train(
     naive_val_m = _ts_metrics(y_val, np.zeros_like(y_val), c_val)
     naive_test_m = _ts_metrics(y_test, np.zeros_like(y_test), c_test)
 
-    # 2. Improved: CPU-only HistGradientBoosting tuned on chronological validation split
-    best_model: HistGradientBoostingRegressor | None = None
+    # 2. Improved: CPU-only Artificial Neural Network (MLPRegressor) tuned on validation split
+    best_model: Pipeline | None = None
     best_val_rmse = float("inf")
     best_params: dict[str, Any] = {}
     grid = [
-        {"max_depth": 2, "learning_rate": 0.03, "max_iter": 100},
-        {"max_depth": 3, "learning_rate": 0.03, "max_iter": 150},
-        {"max_depth": 3, "learning_rate": 0.05, "max_iter": 200},
+        {"hidden_layer_sizes": (32, 16), "alpha": 0.1},
+        {"hidden_layer_sizes": (64, 32), "alpha": 0.05},
     ]
     for params in grid:
-        mdl = HistGradientBoostingRegressor(
-            **params,
-            l2_regularization=5.0,
-            random_state=42,
+        mdl = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                (
+                    "ann",
+                    MLPRegressor(
+                        **params,
+                        activation="relu",
+                        max_iter=300,
+                        early_stopping=True,
+                        validation_fraction=0.15,
+                        n_iter_no_change=15,
+                        random_state=42,
+                    ),
+                ),
+            ]
         )
         mdl.fit(X_train, y_train)
         val_pred = mdl.predict(X_val)
@@ -89,10 +102,10 @@ def train(
             best_params = params
 
     assert best_model is not None
-    hgb_train_m = _ts_metrics(y_train, best_model.predict(X_train), c_train)
-    hgb_val_m = _ts_metrics(y_val, best_model.predict(X_val), c_val)
-    hgb_test_pred = best_model.predict(X_test)
-    hgb_test_m = _ts_metrics(y_test, hgb_test_pred, c_test)
+    ann_train_m = _ts_metrics(y_train, best_model.predict(X_train), c_train)
+    ann_val_m = _ts_metrics(y_val, best_model.predict(X_val), c_val)
+    ann_test_pred = best_model.predict(X_test)
+    ann_test_m = _ts_metrics(y_test, ann_test_pred, c_test)
 
     # Log baseline and improved variants
     log_experiment(
@@ -108,14 +121,14 @@ def train(
     )
     log_experiment(
         task="timeseries_kse100",
-        model_name="HistGradientBoostingRegressor",
+        model_name="ANN_MLPRegressor",
         variant="improved",
         mode=mode,
         primary_metric="rmse_return",
-        primary_value=hgb_test_m["rmse_return"],
-        val_primary_value=hgb_val_m["rmse_return"],
-        train_primary_value=hgb_train_m["rmse_return"],
-        details={"params": best_params, "test": hgb_test_m, "val": hgb_val_m, "train": hgb_train_m},
+        primary_value=ann_test_m["rmse_return"],
+        val_primary_value=ann_val_m["rmse_return"],
+        train_primary_value=ann_train_m["rmse_return"],
+        details={"params": best_params, "test": ann_test_m, "val": ann_val_m, "train": ann_train_m},
         results_csv=results_csv,
     )
 
@@ -124,13 +137,13 @@ def train(
         fig_dir.mkdir(parents=True, exist_ok=True)
         dates = split.test["date"]
         actual_lvl = c_test * (1.0 + y_test)
-        hgb_lvl = c_test * (1.0 + hgb_test_pred)
+        ann_lvl = c_test * (1.0 + ann_test_pred)
         fig, ax = plt.subplots(figsize=(11, 4.8))
         ax.plot(dates, actual_lvl, label="Actual Next-Day Close", color="#1b2631", linewidth=1.6)
         ax.plot(
             dates, c_test, label="Naive Persistence", color="#e67e22", alpha=0.8, linestyle="--"
         )
-        ax.plot(dates, hgb_lvl, label="HistGB (Causal Features)", color="#2980b9", alpha=0.85)
+        ax.plot(dates, ann_lvl, label="ANN (MLP Neural Net)", color="#2980b9", alpha=0.85)
         ax.set_title(f"KSE-100 Test-Period 1-Day Ahead Forecast ({mode} mode)")
         ax.set_ylabel("Index Level (Points)")
         ax.set_xlabel("Date")
@@ -146,13 +159,13 @@ def train(
     }
     metrics = {
         "naive_test": naive_test_m,
-        "hgb_train": hgb_train_m,
-        "hgb_val": hgb_val_m,
-        "hgb_test": hgb_test_m,
+        "ann_train": ann_train_m,
+        "ann_val": ann_val_m,
+        "ann_test": ann_test_m,
     }
     metadata = {
         "mode": mode,
-        "model_name": "HistGradientBoostingRegressor",
+        "model_name": "ANN_MLPRegressor",
         "best_params": best_params,
         "embargo_days": split.embargo_days,
         "train_dates": split.train_dates,

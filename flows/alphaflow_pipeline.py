@@ -132,7 +132,7 @@ def train_models_task(
         write_markdown=write_markdown,
     )
     metrics_summary = {
-        "timeseries_rmse_return": float(out["timeseries"]["metrics"]["hgb_test"]["rmse_return"]),
+        "timeseries_rmse_return": float(out["timeseries"]["metrics"]["ann_test"]["rmse_return"]),
         "classification_roc_auc": float(out["classification"]["metrics"]["winner_test"]["roc_auc"]),
         "regression_return_rmse": float(
             out["regression"]["metrics"]["return_5d"]["winner_test"]["rmse"]
