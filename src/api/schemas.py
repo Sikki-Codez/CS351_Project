@@ -11,6 +11,12 @@ DISCLAIMER = (
     "No profit is guaranteed; PSX markets exhibit near-random-walk behavior."
 )
 
+MODEL_SKILL_NOTE = (
+    "Walk-forward weekly Spearman IC is ~0 (t-stat ~ -0.01), indicating no statistically "
+    "significant cross-sectional ranking skill, and net of transaction costs the backtest "
+    "does not beat KSE-100 buy-and-hold. This signal is informational only, not advice."
+)
+
 
 class StockFeaturePayload(BaseModel):
     """Numeric causal feature vector for direct return or direction inference."""

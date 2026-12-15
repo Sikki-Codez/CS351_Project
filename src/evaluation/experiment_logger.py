@@ -142,6 +142,7 @@ def generate_experiments_markdown(
         bm = backtest_summary.get("benchmark_kse100", {})
         net = backtest_summary.get("strategy_net", {})
         gross = backtest_summary.get("strategy_gross", {})
+        sb = backtest_summary.get("simple_benchmarks", {})
         lines.extend(
             [
                 "",
@@ -170,9 +171,51 @@ def generate_experiments_markdown(
                 f"mean Sharpe = `{mc.get('random_net_sharpe_mean', 0):.2f}`. "
                 f"Model sits at **{mc.get('model_net_return_percentile', 0):.1f}th pct** "
                 f"(net return) and **{mc.get('model_net_sharpe_percentile', 0):.1f}th pct** "
-                "(net Sharpe) of random selection.",
+                "(net Sharpe) of random selection (note: unconstrained random churns ~87%/wk).",
             ]
         )
+
+        if sb:
+            ew = sb.get("equal_weight_all_liquid", {})
+            mom = sb.get("momentum_12m_topN", {})
+            lv = sb.get("low_volatility_topN", {})
+            tm = sb.get("turnover_matched_random", {})
+            lines.extend(
+                [
+                    "",
+                    "## Model vs Simple Rule Benchmarks (Same Weekly Rebalance & 25 bps Costs)",
+                    "",
+                    "| Strategy | Net Return | Sharpe | Max DD | Avg Turnover |",
+                    "|---|---:|---:|---:|---:|",
+                    f"| **AlphaFlow Top-N Model (Net)** | {net.get('total_return', 0):.2%} "
+                    f"| {net.get('sharpe_ratio', 0):.2f} | {net.get('max_drawdown', 0):.2%} "
+                    f"| {backtest_summary.get('avg_weekly_turnover', 0):.2%} |",
+                    f"| KSE-100 Buy & Hold (Price-Only) | {bm.get('total_return', 0):.2%} "
+                    f"| {bm.get('sharpe_ratio', 0):.2f} "
+                    f"| {bm.get('max_drawdown', 0):.2%} | 0.00% |",
+                    f"| Equal-Weight All Liquid Stocks | {ew.get('total_return', 0):.2%} "
+                    f"| {ew.get('sharpe_ratio', 0):.2f} | {ew.get('max_drawdown', 0):.2%} "
+                    f"| {ew.get('avg_weekly_turnover', 0):.2%} |",
+                    f"| Top-N Trailing 12m Momentum | {mom.get('total_return', 0):.2%} "
+                    f"| {mom.get('sharpe_ratio', 0):.2f} | {mom.get('max_drawdown', 0):.2%} "
+                    f"| {mom.get('avg_weekly_turnover', 0):.2%} |",
+                    f"| Top-N Lowest 20d Volatility | {lv.get('total_return', 0):.2%} "
+                    f"| {lv.get('sharpe_ratio', 0):.2f} | {lv.get('max_drawdown', 0):.2%} "
+                    f"| {lv.get('avg_weekly_turnover', 0):.2%} |",
+                    f"| Turnover-Matched Random ({tm.get('n_trials', 0)} trials) "
+                    f"| {tm.get('random_net_return_mean', 0):.2%} "
+                    f"| {tm.get('random_net_sharpe_mean', 0):.2f} | — "
+                    f"| {tm.get('achieved_turnover_mean', 0):.2%} |",
+                    "",
+                    f"- **Turnover-matched random percentile:** Model sits at the "
+                    f"**{tm.get('model_net_return_percentile', 0):.1f}th pct** (net return) and "
+                    f"**{tm.get('model_net_sharpe_percentile', 0):.1f}th pct** (Sharpe) when "
+                    "turnover is matched to the model's.",
+                    "- **Plain verdict on simple rules:** Weekly IC is ~0 (`t-stat ~ -0.01`), "
+                    "meaning the model shows no statistically significant ranking skill and does "
+                    "not reliably beat simple passive or rule-based benchmarks net of costs.",
+                ]
+            )
 
         grid = backtest_summary.get("sensitivity_grid", [])
         if grid:
@@ -214,6 +257,9 @@ def generate_experiments_markdown(
             "- **Near-random-walk classification:** The pooled 5-day direction classifier gets "
             "test ROC-AUC `~0.51` (near chance), confirming standard market-efficiency behavior. "
             "Volatility is far more predictable than price direction.",
+            "- **Automated ML testing framework:** **Evidently** (`evidently==0.7.23`) is used as "
+            "the DeepChecks-equivalent ML testing framework (data integrity, train-vs-test "
+            "feature drift, and performance bounds), as permitted by the CS351 project statement.",
             "",
             "## Generated Figures (`docs/figures/`)",
             "",

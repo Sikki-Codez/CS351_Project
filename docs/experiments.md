@@ -33,6 +33,9 @@
 | full | backtest_weekly_topN | BuyAndHold_KSE100 | baseline | `sharpe_ratio` | — | — | 1.0156 |
 | full | backtest_weekly_topN | RandomTop10_MC500(25.0bps) | baseline | `sharpe_ratio` | — | — | -0.3878 |
 | full | backtest_weekly_topN | Top10_LongOnly_Net(25.0bps) | improved | `sharpe_ratio` | — | — | 0.4999 |
+| full | backtest_weekly_topN | BuyAndHold_KSE100 | baseline | `sharpe_ratio` | — | — | 1.0156 |
+| full | backtest_weekly_topN | RandomTop10_MC500(25.0bps) | baseline | `sharpe_ratio` | — | — | -0.3878 |
+| full | backtest_weekly_topN | Top10_LongOnly_Net(25.0bps) | improved | `sharpe_ratio` | — | — | 0.4999 |
 
 ## Regression Out-of-Sample R² vs Naive Mean Baseline
 
@@ -50,15 +53,29 @@
 ## Backtest Diagnostics (Information Coefficient & Random Baseline)
 
 - **Test window:** `2025-07-08` to `2026-11-30` (71 weekly rebalances, ~16 months).
-- **KSE-100 Buy & Hold (Price-Only):** Total Return `28.81%`, Annualized `19.69%`, Sharpe `1.02`, **Max Drawdown `-20.75%`**.
-- **Top-10 Long-Only Gross:** Total Return `53.19%`, Sharpe `1.22`, Max Drawdown `-30.77%`.
-- **Top-10 Long-Only Net (25 bps):** Total Return `21.01%`, Sharpe `0.50`, Max Drawdown `-32.37%`, Avg Weekly Turnover `66.76%`.
+- **KSE-100 Buy & Hold (Price-Only):** Total `28.81%`, Ann `19.69%`, Sharpe `1.02`, **Max Drawdown `-20.75%`**.
+- **Top-10 Long-Only Gross:** Total `53.19%`, Sharpe `1.22`, Max Drawdown `-30.77%`.
+- **Top-10 Long-Only Net (25 bps):** Total `21.01%`, Sharpe `0.50`, Max Drawdown `-32.37%`, Avg Weekly Turnover `66.76%`.
 - **Weekly Spearman IC:** mean = `-0.0002`, std = `0.1604`, **t-stat = `-0.01`** (n = 71 weeks).
-- **Monte Carlo Random Top-10 Baseline (500 trials, same costs):** mean net return = `-12.86%` (std `9.21%`), mean net Sharpe = `-0.39`. Model sits at the **100.0th percentile** (net return) and **100.0th percentile** (net Sharpe) of random selection.
+- **Monte Carlo Random Top-10 (500 trials, same costs):** mean net = `-12.86%` (std `9.21%`), mean Sharpe = `-0.39`. Model sits at **100.0th pct** (net return) and **100.0th pct** (net Sharpe) of random selection (note: unconstrained random churns ~87%/wk).
+
+## Model vs Simple Rule Benchmarks (Same Weekly Rebalance & 25 bps Costs)
+
+| Strategy | Net Return | Sharpe | Max DD | Avg Turnover |
+|---|---:|---:|---:|---:|
+| **AlphaFlow Top-N Model (Net)** | 21.01% | 0.50 | -32.37% | 66.76% |
+| KSE-100 Buy & Hold (Price-Only) | 28.81% | 1.02 | -20.75% | 0.00% |
+| Equal-Weight All Liquid Stocks | 18.53% | 0.57 | -26.36% | 1.59% |
+| Top-N Trailing 12m Momentum | -6.00% | -0.16 | -32.87% | 12.11% |
+| Top-N Lowest 20d Volatility | -2.04% | -0.09 | -27.21% | 31.83% |
+| Turnover-Matched Random (500 trials) | -5.73% | -0.18 | — | 63.84% |
+
+- **Turnover-matched random percentile:** Model sits at the **98.8th pct** (net return) and **97.6th pct** (Sharpe) when turnover is matched to the model's.
+- **Plain verdict on simple rules:** Weekly IC is ~0 (`t-stat ~ -0.01`), meaning the model shows no statistically significant ranking skill and does not reliably beat simple passive or rule-based benchmarks net of costs.
 
 ## Backtest Sensitivity Table (Cost × Rebalance Frequency × Top-N)
 
-| Cost (bps) | Rebalance (wks) | Top-N | Net Return | Sharpe | Max Drawdown | Avg Weekly Turnover |
+| Cost (bps) | Reb (wks) | Top-N | Net Return | Sharpe | Max DD | Turnover |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0 | 1 | 5 | 56.70% | 1.11 | -28.37% | 70.99% |
 | 0 | 1 | 10 | 53.19% | 1.22 | -30.77% | 66.76% |
@@ -99,14 +116,15 @@
 
 ## Recommender Leakage Verification
 
-- Confirmed: `sector_name` is **NOT** used inside either the `FeatureCosineOnly` baseline (`ann_return`, `ann_volatility`, `sharpe_proxy`, `log_avg_volume`) or the `HybridCorrFeatureSim` similarity matrix (daily return correlation + those 4 numeric features). Therefore, `same_sector_precision@5` is a leak-free offline evaluation metric.
+- Confirmed: `sector_name` is **NOT** used inside either the `FeatureCosineOnly` baseline (`ann_return`, `ann_volatility`, `sharpe_proxy`, `log_avg_volume`) or the `HybridCorrFeatureSim` similarity matrix (daily return correlation + those 4 features). Therefore `same_sector_precision@5` is a leak-free offline metric.
 
 ## Honest Scientific Conclusion
 
-- **Net of realistic transaction costs, the weekly ML ranker does NOT beat passive KSE-100 buy-and-hold** (`+21.01%` net, Sharpe `0.50` vs KSE-100 `+28.81%`, Sharpe `1.02`, Max Drawdown `-20.75%`).
-- **Single ~16-month out-of-sample window:** All test results come from one market regime (`2025-07` to `2026-11`), which is too short to claim durable alpha.
+- **Net of realistic transaction costs, the weekly ML ranker does NOT beat passive KSE-100 buy-and-hold** (`+21.01%` net, Sharpe `0.50` vs `+28.81%`, Sharpe `1.02`, Max Drawdown `-20.75%`).
+- **Single ~16-month test window:** All test results come from one market regime (`2025-07` to `2026-11`), which is too short to claim durable alpha.
 - **Survivorship bias & price-only returns:** Gross returns are inflated by applying today's 100 KSE-100 constituents historically, and cash dividends are omitted.
-- **Near-random-walk classification:** The pooled 5-day direction classifier achieves test ROC-AUC `~0.51` (near chance), confirming standard market-efficiency expectations. Volatility is far more predictable than price direction.
+- **Near-random-walk classification:** The pooled 5-day direction classifier gets test ROC-AUC `~0.51` (near chance), confirming standard market-efficiency behavior. Volatility is far more predictable than price direction.
+- **Automated ML testing framework:** **Evidently** (`evidently==0.7.23`) is used as the DeepChecks-equivalent ML testing framework (covering data integrity, train-vs-test feature drift, and performance bounds), as permitted by the CS351 project statement.
 
 ## Generated Figures (`docs/figures/`)
 

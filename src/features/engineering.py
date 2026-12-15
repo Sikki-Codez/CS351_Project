@@ -185,6 +185,8 @@ def build_stock_features(
         g["ret_5d"] = close.pct_change(5)
         g["ret_10d"] = close.pct_change(10)
         g["ret_20d"] = close.pct_change(20)
+        # Strictly causal trailing 12-month return (used only for backtest momentum benchmark)
+        g["ret_252d"] = close / close.shift(252) - 1.0
 
         sma5 = close.rolling(5).mean()
         sma20 = close.rolling(20).mean()

@@ -37,6 +37,7 @@ Submission Deadline: **Friday, 18 December 2026**
 - [ ] Schedule documentation (Mon–Fri after PSX close, PKT)
 
 ## Objective 4: Implement Automated Testing for ML Models
+*(Implemented using **Evidently** as the DeepChecks-equivalent ML testing framework, as permitted by the project statement.)*
 - [x] Data integrity checks
 - [x] Drift detection (old window vs newer window)
 - [x] Performance threshold checks

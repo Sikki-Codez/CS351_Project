@@ -128,6 +128,7 @@ def test_forecast_segments_similar_recommend_rules_signals_backtest(client: Test
     sig = client.get("/signals/top?n=5")
     assert sig.status_code == 200
     assert sig.json()["data"]["count"] == 5
+    assert "model_skill_note" in sig.json()["data"]
 
     bt = client.get("/backtest/summary")
     assert bt.status_code == 200
@@ -135,3 +136,5 @@ def test_forecast_segments_similar_recommend_rules_signals_backtest(client: Test
     assert "strategy_net" in bt_data
     assert "weekly_spearman_ic" in bt_data
     assert "monte_carlo_random_baseline" in bt_data
+    assert "model_skill_note" in bt_data
+    assert "simple_benchmarks" in bt_data

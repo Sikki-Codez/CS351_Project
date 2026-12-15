@@ -15,6 +15,7 @@ from src.api.logging_config import configure_logging
 from src.api.model_store import ModelStore
 from src.api.schemas import (
     DISCLAIMER,
+    MODEL_SKILL_NOTE,
     DirectionRequest,
     GenericAPIResponse,
     HealthResponse,
@@ -260,14 +261,18 @@ def create_app(
         combined["date"] = pd.to_datetime(combined["date"]).dt.strftime("%Y-%m-%d")
         top = combined.sort_values("predicted_return_5d", ascending=False).head(n)
         return GenericAPIResponse(
-            data={"count": len(top), "signals": top.to_dict(orient="records")},
+            data={
+                "count": len(top),
+                "model_skill_note": MODEL_SKILL_NOTE,
+                "signals": top.to_dict(orient="records"),
+            },
             model_version=reg_meta.get("version"),
         )
 
     @app.get("/backtest/summary", response_model=GenericAPIResponse)
     def backtest_summary() -> GenericAPIResponse:
         art, meta, _ = store.require("backtest")
-        summary: dict[str, Any] = art["summary"]
+        summary: dict[str, Any] = {**art["summary"], "model_skill_note": MODEL_SKILL_NOTE}
         return GenericAPIResponse(data=summary, model_version=meta.get("version"))
 
     return app

@@ -146,6 +146,123 @@ def _compute_weekly_ic(test_df: pd.DataFrame) -> dict[str, float]:
     }
 
 
+def _simulate_rule_benchmark(
+    test_df: pd.DataFrame,
+    valid_dates: list[pd.Timestamp],
+    score_col: str | None,
+    ascending: bool,
+    n_hold: int | None,
+    cost_bps: float,
+) -> dict[str, Any]:
+    """Simulate a weekly simple rule benchmark (equal-weight, momentum, or low-vol)."""
+    prev_set: set[str] = set()
+    net_rets: list[float] = []
+    turnovers: list[float] = []
+
+    for dt in valid_dates:
+        s = test_df[test_df["date"] == dt]
+        if score_col is not None:
+            s = s.dropna(subset=[score_col])
+            if n_hold is not None and len(s) < n_hold:
+                continue
+            picks = s.sort_values(score_col, ascending=ascending)
+            if n_hold is not None:
+                picks = picks.head(n_hold)
+        else:
+            picks = s
+        if picks.empty:
+            continue
+        curr_set = set(picks["symbol"].tolist())
+        gross = float(picks["target_ret_5d"].mean())
+        turnover = 1.0 if not prev_set else len(curr_set - prev_set) / max(1, len(curr_set))
+        net_rets.append(gross - (2.0 * cost_bps / 10_000.0) * turnover)
+        turnovers.append(turnover)
+        prev_set = curr_set
+
+    stats = _perf_stats(pd.Series(net_rets, dtype=float), step_days=5)
+    stats["avg_weekly_turnover"] = round(float(np.mean(turnovers)), 4) if turnovers else 0.0
+    return stats
+
+
+def _turnover_matched_random_baseline(
+    test_df: pd.DataFrame,
+    valid_dates: list[pd.Timestamp],
+    n_hold: int,
+    cost_bps: float,
+    target_turnover: float,
+    model_net_return: float,
+    model_net_sharpe: float,
+    n_trials: int = 500,
+) -> dict[str, Any]:
+    """Simulate random top-N portfolios whose weekly replacement rate matches `target_turnover`."""
+    rng = np.random.default_rng(123)
+    by_date: list[tuple[np.ndarray, dict[str, float]]] = []
+    for dt in valid_dates:
+        s = test_df[test_df["date"] == dt]
+        if len(s) >= n_hold:
+            syms = s["symbol"].to_numpy()
+            ret_map = dict(zip(syms, s["target_ret_5d"].to_numpy(dtype=float), strict=True))
+            by_date.append((syms, ret_map))
+
+    if not by_date:
+        return {"n_trials": 0}
+
+    n_replace = max(1, min(n_hold, int(round(target_turnover * n_hold))))
+    rand_returns = np.empty(n_trials, dtype=float)
+    rand_sharpes = np.empty(n_trials, dtype=float)
+    rand_turnovers = np.empty(n_trials, dtype=float)
+    periods_per_year = 252.0 / 5.0
+
+    for t in range(n_trials):
+        held: list[str] = []
+        wk_rets = np.empty(len(by_date), dtype=float)
+        wk_tos = np.empty(len(by_date), dtype=float)
+        for i, (syms, ret_map) in enumerate(by_date):
+            sym_set = set(syms.tolist())
+            if not held:
+                chosen = rng.choice(syms, size=n_hold, replace=False).tolist()
+                to = 1.0
+            else:
+                avail_held = [h for h in held if h in sym_set]
+                n_keep = max(0, min(len(avail_held), n_hold - n_replace))
+                kept = (
+                    rng.choice(avail_held, size=n_keep, replace=False).tolist()
+                    if n_keep > 0
+                    else []
+                )
+                pool = [s for s in syms if s not in kept]
+                need = n_hold - len(kept)
+                added = rng.choice(pool, size=need, replace=False).tolist() if need > 0 else []
+                chosen = kept + added
+                to = len(set(chosen) - set(held)) / float(n_hold)
+            gross = float(np.mean([ret_map[c] for c in chosen]))
+            wk_rets[i] = gross - (2.0 * cost_bps / 10_000.0) * to
+            wk_tos[i] = to
+            held = chosen
+
+        eq = float(np.prod(1.0 + wk_rets) - 1.0)
+        ann = (1.0 + eq) ** (periods_per_year / len(wk_rets)) - 1.0
+        vol = float(np.std(wk_rets, ddof=1) * np.sqrt(periods_per_year))
+        rand_returns[t] = eq
+        rand_sharpes[t] = ann / vol if vol > 1e-9 else 0.0
+        rand_turnovers[t] = float(wk_tos.mean())
+
+    return {
+        "n_trials": n_trials,
+        "target_turnover": round(target_turnover, 4),
+        "achieved_turnover_mean": round(float(rand_turnovers.mean()), 4),
+        "random_net_return_mean": round(float(rand_returns.mean()), 4),
+        "random_net_return_std": round(float(rand_returns.std()), 4),
+        "random_net_sharpe_mean": round(float(rand_sharpes.mean()), 4),
+        "model_net_return_percentile": round(
+            float((rand_returns <= model_net_return).mean() * 100), 1
+        ),
+        "model_net_sharpe_percentile": round(
+            float((rand_sharpes <= model_net_sharpe).mean() * 100), 1
+        ),
+    }
+
+
 def _monte_carlo_random_baseline(
     test_df: pd.DataFrame,
     valid_dates: list[pd.Timestamp],
@@ -240,15 +357,48 @@ def run_backtest(
     ic_stats = _compute_weekly_ic(test_df)
 
     n_mc = 500 if mode == "full" else 50
+    valid_dates = bt_df["date"].tolist()
     mc_stats = _monte_carlo_random_baseline(
         test_df=test_df,
-        valid_dates=bt_df["date"].tolist(),
+        valid_dates=valid_dates,
         n_hold=n_hold,
         cost_bps=cost_bps,
         model_net_return=strat_stats["total_return"],
         model_net_sharpe=strat_stats["sharpe_ratio"],
         n_trials=n_mc,
     )
+    tm_mc_stats = _turnover_matched_random_baseline(
+        test_df=test_df,
+        valid_dates=valid_dates,
+        n_hold=n_hold,
+        cost_bps=cost_bps,
+        target_turnover=avg_turnover,
+        model_net_return=strat_stats["total_return"],
+        model_net_sharpe=strat_stats["sharpe_ratio"],
+        n_trials=n_mc,
+    )
+    simple_benchmarks = {
+        "equal_weight_all_liquid": _simulate_rule_benchmark(
+            test_df, valid_dates, score_col=None, ascending=False, n_hold=None, cost_bps=cost_bps
+        ),
+        "momentum_12m_topN": _simulate_rule_benchmark(
+            test_df,
+            valid_dates,
+            score_col="ret_252d" if "ret_252d" in test_df.columns else "ret_20d",
+            ascending=False,
+            n_hold=n_hold,
+            cost_bps=cost_bps,
+        ),
+        "low_volatility_topN": _simulate_rule_benchmark(
+            test_df,
+            valid_dates,
+            score_col="vol_20d",
+            ascending=True,
+            n_hold=n_hold,
+            cost_bps=cost_bps,
+        ),
+        "turnover_matched_random": tm_mc_stats,
+    }
 
     # Sensitivity grid: costs (0/25/50/100 bps) x rebalance (1/2/4 wks) x top-N (5/10/20)
     sensitivity: list[dict[str, Any]] = []
@@ -351,6 +501,7 @@ def run_backtest(
         "avg_weekly_turnover": avg_turnover,
         "weekly_spearman_ic": ic_stats,
         "monte_carlo_random_baseline": mc_stats,
+        "simple_benchmarks": simple_benchmarks,
         "strategy_net": strat_stats,
         "strategy_gross": gross_stats,
         "benchmark_kse100": bm_stats,
