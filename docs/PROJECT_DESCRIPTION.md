@@ -51,7 +51,17 @@ We built a FastAPI web service with 12 clear endpoints so another program or bro
 Models sitting inside notebooks cannot help anyone; wrapping them in a tested, well-structured web service makes AlphaFlow usable like a real software product, and automated ML checks act like a safety inspector that stops broken data or collapsed models from ever reaching users.
 
 **In one line:**  
-AlphaFlow now serves all seven AI tasks through a 12-endpoint FastAPI web service guarded by automated offline API and Evidently ML quality tests.
+AlphaFlow now serves all seven AI tasks through a 12+ endpoint FastAPI web service and an offline-capable live-demo dashboard guarded by automated API and Evidently ML quality tests.
+
+---
+
+## Stage 4–6: Orchestration, Containerization, CI/CD & Final Report
+
+**What we added:**  
+We connected the entire pipeline with **Prefect** (`flows/alphaflow_pipeline.py`) so ingestion, validation, feature engineering, training, Evidently quality gating, and model version promotion run in sequence with automatic retries and optional Discord webhook alerts. We built an interactive **live-demo web dashboard** served directly from FastAPI (`GET /`, zero external CDNs so it works even offline), packaged the system in a multi-stage slim **Dockerfile** plus an optional **Docker Compose** stack (FastAPI + Prefect Server + PostgreSQL), and added **GitHub Actions CI/CD** workflows (`.github/workflows/ci.yml`, `train.yml`, `cd.yml`) that block deployment if linting, unit tests, or Evidently ML checks fail. Finally, we completed the full project report (`docs/PROJECT_REPORT.md`) with Mermaid diagrams and observations (`docs/OBSERVATIONS.md`).
+
+**In one line:**  
+AlphaFlow is now a complete, containerized, CI/CD-gated, Prefect-orchestrated MLOps system ready for live demonstration.
 
 ---
 

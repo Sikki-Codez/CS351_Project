@@ -41,6 +41,9 @@ models/*
 .coverage
 htmlcov/
 
+# Private study & presentation prep notes (local only, never pushed)
+study_prep/
+
 # OS / IDE
 .DS_Store
 Thumbs.db

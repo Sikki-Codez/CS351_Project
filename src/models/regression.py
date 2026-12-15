@@ -1,4 +1,4 @@
-"""Task 3: Pooled Next-5-Day Return & Volatility Regression (Ridge vs XGBoost/HGB)."""
+"""Task 3: Pooled Next-5-Day Return & Volatility Regression (Naive vs Ridge vs HistGB)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBRegressor
 
 from src.config import get_settings
 from src.evaluation.experiment_logger import log_experiment
@@ -68,21 +67,6 @@ def _train_single_target(
     h_va = _reg_metrics(y_va, hgb.predict(X_va))
     h_te = _reg_metrics(y_te, hgb.predict(X_te))
 
-    xgb = XGBRegressor(
-        max_depth=3,
-        learning_rate=0.03,
-        n_estimators=150 if mode == "full" else 80,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        reg_lambda=5.0,
-        random_state=42,
-        n_jobs=2,
-    )
-    xgb.fit(X_tr, y_tr)
-    x_tr = _reg_metrics(y_tr, xgb.predict(X_tr))
-    x_va = _reg_metrics(y_va, xgb.predict(X_va))
-    x_te = _reg_metrics(y_te, xgb.predict(X_te))
-
     log_experiment(
         task=task_label,
         model_name="NaiveMeanBaseline",
@@ -99,7 +83,6 @@ def _train_single_target(
     candidates = [
         ("Ridge", ridge, r_tr, r_va, r_te),
         ("HistGradientBoosting", hgb, h_tr, h_va, h_te),
-        ("XGBoostRegressor", xgb, x_tr, x_va, x_te),
     ]
     winner_name, winner_model, w_tr, w_va, w_te = min(candidates, key=lambda c: c[3]["rmse"])
 
@@ -122,7 +105,6 @@ def _train_single_target(
         "naive_mean_test": n_te,
         "ridge_test": r_te,
         "hgb_test": h_te,
-        "xgboost_test": x_te,
         "winner_train": w_tr,
         "winner_val": w_va,
         "winner_test": w_te,
@@ -177,11 +159,11 @@ def train(
             (axes[1], "Next-5-Day Volatility Test RMSE (Lower = Better)", vol_summary),
         ]:
             vals = [
+                summ["naive_mean_test"]["rmse"],
                 summ["ridge_test"]["rmse"],
                 summ["hgb_test"]["rmse"],
-                summ["xgboost_test"]["rmse"],
             ]
-            ax.bar(["Ridge", "HistGB", "XGBoost"], vals, color=["#85c1e9", "#58d68d", "#2e86c1"])
+            ax.bar(["NaiveMean", "Ridge", "HistGB"], vals, color=["#aeb6bf", "#85c1e9", "#58d68d"])
             ax.set_title(title)
             ax.set_ylabel("RMSE")
         plt.tight_layout()

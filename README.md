@@ -47,21 +47,34 @@ AlphaFlow/
 └── .github/workflows/  # GitHub Actions CI/CD (Stage 5)
 ```
 
-## Quick Start (Stage 1)
+## Quick Start
 
-```powershell
-# 1. Create and activate Python 3.11 virtual environment
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+```bash
+# 1. Create and activate Python 3.11+ virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
 
 # 2. Install pinned dependencies
 pip install -r requirements.txt
 
-# 3. Run unit tests (offline, uses data/sample only)
-pytest -q
+# 3. Train all 7 ML tasks + backtest (offline sample mode, ~15s)
+python -m src.models.train_all --mode sample
 
-# 4. Run linter
-ruff check src tests
+# 4. Launch FastAPI + Interactive Live-Demo Dashboard
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+# Dashboard: http://127.0.0.1:8000/  |  Swagger UI: http://127.0.0.1:8000/docs
+
+# 5. Run Prefect orchestrated pipeline (offline sample mode)
+python -m flows.alphaflow_pipeline --mode sample
+
+# 6. Run automated tests (unit + API + Prefect + Evidently ML checks) & linter
+ruff check src tests flows
+pytest -v
 ```
 
-For a non-technical overview of how AlphaFlow works, see [docs/PROJECT_DESCRIPTION.md](docs/PROJECT_DESCRIPTION.md).
+### Key Documentation
+- **Complete Project Report (Deliverable 2 + Mermaid Diagrams):** [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md)
+- **ML Observations & Analysis (Objective 6):** [docs/OBSERVATIONS.md](docs/OBSERVATIONS.md)
+- **Experiments & Backtest Results:** [docs/experiments.md](docs/experiments.md)
+- **Clean-Clone Runbook:** [docs/RUN.md](docs/RUN.md)
+- **Plain-Language Overview:** [docs/PROJECT_DESCRIPTION.md](docs/PROJECT_DESCRIPTION.md)

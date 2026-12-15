@@ -36,6 +36,14 @@ def client(sample_models_dir: Path) -> TestClient:
 
 
 def test_health_and_data_status(client: TestClient) -> None:
+    dash = client.get("/")
+    assert dash.status_code == 200
+    assert "AlphaFlow" in dash.text
+
+    syms = client.get("/symbols")
+    assert syms.status_code == 200
+    assert syms.json()["data"]["count"] >= 8
+
     r = client.get("/health")
     assert r.status_code == 200
     body = r.json()

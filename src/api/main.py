@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.api.logging_config import configure_logging
 from src.api.model_store import ModelStore
@@ -34,6 +36,7 @@ from src.models import (
 )
 
 logger = logging.getLogger(__name__)
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def create_app(
@@ -66,6 +69,19 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.store = store
+    if STATIC_DIR.exists():
+        app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def dashboard() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/symbols", response_model=GenericAPIResponse)
+    def list_symbols() -> GenericAPIResponse:
+        if store.latest_features_df is None or store.latest_features_df.empty:
+            raise HTTPException(status_code=503, detail="Latest stock features unavailable.")
+        symbols = sorted(store.latest_features_df["symbol"].astype(str).unique().tolist())
+        return GenericAPIResponse(data={"count": len(symbols), "symbols": symbols})
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

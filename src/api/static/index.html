@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlphaFlow — PSX KSE-100 ML & MLOps Live Demo</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <h1><span class="brand-dot"></span>AlphaFlow</h1>
+        <p>CS351 End-to-End ML Deployment &amp; MLOps Pipeline — Pakistan Stock Exchange (KSE-100)</p>
+      </div>
+      <div class="header-actions">
+        <span id="health-pill" class="pill">Checking API...</span>
+        <button id="btn-run-checks" class="btn primary">Run Live Demo Checks</button>
+        <a href="/docs" target="_blank" class="btn">Swagger UI (/docs)</a>
+        <a href="/redoc" target="_blank" class="btn">ReDoc</a>
+      </div>
+    </header>
+
+    <!-- Academic Disclaimer -->
+    <div class="disclaimer">
+      <strong>Academic Disclaimer:</strong> AlphaFlow is a CS351 decision-support and MLOps engineering project,
+      <strong>NOT financial advice</strong>. Equity markets behave close to a random walk; historical or backtested metrics do not guarantee future returns.
+    </div>
+
+    <!-- System KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Loaded Models</div>
+        <div class="kpi-value" id="kpi-models">—</div>
+        <div class="kpi-sub" id="kpi-mode">Mode: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Market Dataset</div>
+        <div class="kpi-value" id="kpi-rows">—</div>
+        <div class="kpi-sub" id="kpi-range">Date range: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Backtest Net Return</div>
+        <div class="kpi-value" id="kpi-bt-ret">—</div>
+        <div class="kpi-sub" id="kpi-bt-bm">KSE-100 B&amp;H: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Weekly Spearman IC</div>
+        <div class="kpi-value" id="kpi-ic">—</div>
+        <div class="kpi-sub">Honest out-of-sample rank skill</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Data Refresh</div>
+        <div class="kpi-value" id="kpi-refresh" style="font-size:1rem;">—</div>
+        <div class="kpi-sub">7 ML Tasks + Walk-Forward Backtest</div>
+      </div>
+    </section>
+
+    <!-- Live Demo Probe Output (hidden until clicked) -->
+    <section id="probe-card" class="card" style="display:none;">
+      <h2>Live End-to-End API Verification</h2>
+      <p class="card-subtitle">Real-time latency &amp; HTTP status across core endpoints.</p>
+      <div id="probe-results" class="probe-grid"></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="signals">1. Top Signals &amp; Backtest</button>
+      <button class="tab-btn" data-tab="predict">2. Live Predictions &amp; CSV Upload</button>
+      <button class="tab-btn" data-tab="forecast">3. Forecast &amp; Segments</button>
+      <button class="tab-btn" data-tab="recommend">4. Recommender &amp; Market Rules</button>
+    </nav>
+
+    <!-- TAB 1: Top Signals & Backtest -->
+    <section id="tab-signals" class="tab-panel active">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2>Top Daily Cross-Sectional Signals</h2>
+            <p class="card-subtitle">Combined 5-day return/volatility regression + up/down direction classification (<code>GET /signals/top</code>).</p>
+          </div>
+          <div class="form-row" style="margin:0;">
+            <select id="signals-count">
+              <option value="5">Top 5</option>
+              <option value="10" selected>Top 10</option>
+              <option value="20">Top 20</option>
+            </select>
+            <button id="btn-load-signals" class="btn">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Sector</th>
+                <th>Close (PKR)</th>
+                <th>Pred 5d Return</th>
+                <th>Pred 5d Vol</th>
+                <th>Direction</th>
+                <th>P(Up)</th>
+              </tr>
+            </thead>
+            <tbody id="signals-tbody">
+              <tr><td colspan="7" class="muted">Loading signals...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Walk-Forward Backtest vs Benchmarks</h2>
+        <p class="card-subtitle" id="bt-note">Loading honest backtest diagnostics (<code>GET /backtest/summary</code>)...</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Total Return</th>
+                <th>Annualized</th>
+                <th>Sharpe Ratio</th>
+                <th>Max Drawdown</th>
+              </tr>
+            </thead>
+            <tbody id="bt-tbody">
+              <tr><td colspan="5" class="muted">Loading backtest summary...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Live Predictions & CSV Upload -->
+    <section id="tab-predict" class="tab-panel">
+      <div class="grid-2">
+        <!-- Direction by Symbol -->
+        <div class="card">
+          <h2>Next-5-Day Direction (By Ticker)</h2>
+          <p class="card-subtitle">JSON inference using latest causal features (<code>POST /predict/direction</code>).</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="dir-symbol">PSX Ticker Symbol</label>
+              <select id="dir-symbol"></select>
+            </div>
+            <button id="btn-predict-dir" class="btn primary">Predict Direction</button>
+          </div>
+          <div id="dir-result" class="result-box muted">Select a ticker and click Predict Direction.</div>
+        </div>
+
+        <!-- Batch CSV Upload -->
+        <div class="card">
+          <h2>Batch Direction Prediction (CSV Upload)</h2>
+          <p class="card-subtitle">Upload a CSV with a <code>symbol</code> column or numeric features (<code>POST /predict/direction/batch</code>).</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="csv-file">CSV File</label>
+              <input type="file" id="csv-file" accept=".csv" />
+            </div>
+            <button id="btn-upload-csv" class="btn primary">Upload &amp; Score</button>
+            <button id="btn-download-sample-csv" class="btn">Download Sample CSV</button>
+          </div>
+          <div id="csv-result" class="result-box muted">Upload a CSV (or download our 3-ticker sample CSV first).</div>
+        </div>
+      </div>
+
+      <!-- Numeric Features Return & Volatility -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2>Custom Numeric Feature Inference (Return &amp; Volatility)</h2>
+            <p class="card-subtitle">Send raw numeric features directly to the regression model (<code>POST /predict/return</code>).</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-preset-bull" class="btn">Preset: Momentum</button>
+            <button id="btn-preset-vol" class="btn">Preset: High Volatility</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>ret_1d</label><input id="f-ret1" type="number" step="0.005" value="0.012" /></div>
+          <div class="field"><label>ret_5d</label><input id="f-ret5" type="number" step="0.01" value="0.035" /></div>
+          <div class="field"><label>ret_20d</label><input id="f-ret20" type="number" step="0.01" value="0.060" /></div>
+          <div class="field"><label>vol_20d</label><input id="f-vol20" type="number" step="0.02" value="0.26" /></div>
+          <div class="field"><label>rsi_14</label><input id="f-rsi" type="number" step="1" value="58" /></div>
+          <div class="field"><label>log_volume</label><input id="f-vol" type="number" step="0.5" value="13.5" /></div>
+          <button id="btn-predict-ret" class="btn primary">Predict Return &amp; Vol</button>
+        </div>
+        <div id="ret-result" class="result-box muted">Adjust feature values and click Predict Return &amp; Vol.</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Time Series Forecast & Stock Segments -->
+    <section id="tab-forecast" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Time Series Forecast</h2>
+          <p class="card-subtitle">Multi-day recursive forecast for KSE-100 or individual stocks (<code>GET /forecast/{symbol}</code>).</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="fc-symbol">Symbol</label>
+              <select id="fc-symbol"></select>
+            </div>
+            <div class="field">
+              <label for="fc-horizon">Horizon (1–30 trading days)</label>
+              <input id="fc-horizon" type="number" min="1" max="30" value="10" />
+            </div>
+            <button id="btn-forecast" class="btn primary">Run Forecast</button>
+          </div>
+          <div id="fc-chart" class="chart-box muted">Click Run Forecast to render price trajectory.</div>
+        </div>
+
+        <div class="card">
+          <h2>Stock Risk/Return Segment &amp; Regime</h2>
+          <p class="card-subtitle">Unsupervised KMeans stock clustering &amp; GMM volatility regime (<code>GET /segments/{symbol}</code>).</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="seg-symbol">PSX Ticker</label>
+              <select id="seg-symbol"></select>
+            </div>
+            <button id="btn-segment" class="btn primary">Inspect Segment</button>
+          </div>
+          <div id="seg-result" class="result-box muted">Select a stock to view its cluster profile.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Recommender & Market Rules -->
+    <section id="tab-recommend" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Similar Stocks (Content-Based)</h2>
+          <p class="card-subtitle">Hybrid return-correlation &amp; risk/return cosine similarity (<code>GET /similar-stocks/{symbol}</code>).</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="sim-symbol">Reference Stock</label>
+              <select id="sim-symbol"></select>
+            </div>
+            <button id="btn-similar" class="btn primary">Find Peers</button>
+          </div>
+          <div id="sim-result" class="result-box muted">Select a reference ticker to find similar KSE-100 stocks.</div>
+        </div>
+
+        <div class="card">
+          <h2>Risk-Profile Portfolio Recommender</h2>
+          <p class="card-subtitle">Tailored stock picks excluding current holdings (<code>POST /recommend</code>).</p>
+          <div class="form-row">
+            <div class="field">
+              <label for="rec-profile">Risk Profile</label>
+              <select id="rec-profile">
+                <option value="conservative">Conservative</option>
+                <option value="moderate" selected>Moderate</option>
+                <option value="aggressive">Aggressive</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rec-holdings">Exclude Holdings (comma-separated)</label>
+              <input id="rec-holdings" type="text" value="OGDC, HBL" />
+            </div>
+            <button id="btn-recommend" class="btn primary">Recommend</button>
+          </div>
+          <div id="rec-result" class="result-box muted">Choose a risk profile and click Recommend.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2>Market &amp; Sector Association Rules (Apriori / FP-Growth)</h2>
+            <p class="card-subtitle">Discovered co-movement and lead-lag market patterns (<code>GET /rules</code>).</p>
+          </div>
+          <div class="form-row" style="margin:0;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;">
+              <input type="checkbox" id="rules-leadlag" /> Lead-Lag Only
+            </label>
+            <button id="btn-load-rules" class="btn">Load Rules</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Antecedents</th>
+                <th>Consequents</th>
+                <th>Support</th>
+                <th>Confidence</th>
+                <th>Lift</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody">
+              <tr><td colspan="5" class="muted">Loading association rules...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

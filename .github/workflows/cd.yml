@@ -1,0 +1,87 @@
+name: AlphaFlow CD — Build, Smoke-Test & Push Container to GHCR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    env:
+      ALPHAFLOW_DATA_MODE: sample
+      PREFECT_HOME: /tmp/prefect
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint & run all automated tests + Evidently ML gates
+        run: |
+          ruff check src tests flows
+          pytest -v
+
+  build-and-push:
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AlphaFlow Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: alphaflow:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Container smoke test (/health & / dashboard)
+        run: |
+          docker run -d --name alphaflow-smoke -p 8000:8000 alphaflow:smoke
+          sleep 6
+          curl -fsS http://127.0.0.1:8000/health | grep '"status":"ok"'
+          curl -fsS http://127.0.0.1:8000/ | grep "AlphaFlow"
+          docker rm -f alphaflow-smoke
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push versioned image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

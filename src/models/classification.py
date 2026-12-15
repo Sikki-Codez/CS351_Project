@@ -1,4 +1,4 @@
-"""Task 2: Pooled Next-5-Trading-Day Direction Classification (LogReg vs RF vs XGBoost)."""
+"""Task 2: Pooled Next-5-Trading-Day Direction Classification (LogReg Baseline vs HistGB)."""
 
 from __future__ import annotations
 
@@ -8,12 +8,11 @@ from typing import Any
 import matplotlib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier
 
 from src.config import get_settings
 from src.evaluation.experiment_logger import log_experiment
@@ -45,7 +44,7 @@ def train(
     results_csv: Path | None = None,
     save_plots: bool = True,
 ) -> dict[str, Any]:
-    """Train pooled LogReg baseline vs RandomForest and XGBoost classifiers with 5-day embargo."""
+    """Train pooled LogReg baseline vs HistGradientBoosting classifier with 5-day embargo."""
     split = chronological_embargo_split(pooled_df, embargo_days=5)
     X_tr, y_tr = split.train[STOCK_FEATURE_COLUMNS], split.train["target_up_5d"].to_numpy()
     X_va, y_va = split.val[STOCK_FEATURE_COLUMNS], split.val["target_up_5d"].to_numpy()
@@ -63,53 +62,35 @@ def train(
     lr_va = _clf_metrics(y_va, logreg.predict_proba(X_va)[:, 1])
     lr_te = _clf_metrics(y_te, logreg.predict_proba(X_te)[:, 1])
 
-    # 2. Improved Candidate A: RandomForest (regularized depth to limit overfitting)
-    rf = RandomForestClassifier(
-        n_estimators=150 if mode == "full" else 80,
-        max_depth=6,
-        min_samples_leaf=25,
-        random_state=42,
-        n_jobs=-1,
-    )
-    rf.fit(X_tr, y_tr)
-    rf_tr = _clf_metrics(y_tr, rf.predict_proba(X_tr)[:, 1])
-    rf_va = _clf_metrics(y_va, rf.predict_proba(X_va)[:, 1])
-    rf_te = _clf_metrics(y_te, rf.predict_proba(X_te)[:, 1])
-
-    # 3. Improved Candidate B: XGBoost tuned on chronological validation ROC-AUC
-    best_xgb: XGBClassifier | None = None
-    best_xgb_val_auc = -1.0
-    best_xgb_params: dict[str, Any] = {}
+    # 2. Improved: CPU-only HistGradientBoosting tuned on chronological validation AUC
+    best_hgb: HistGradientBoostingClassifier | None = None
+    best_hgb_val_auc = -1.0
+    best_hgb_params: dict[str, Any] = {}
     for params in [
-        {"max_depth": 3, "learning_rate": 0.03, "n_estimators": 120},
-        {"max_depth": 4, "learning_rate": 0.03, "n_estimators": 160},
+        {"max_depth": 3, "learning_rate": 0.03, "max_iter": 120},
+        {"max_depth": 4, "learning_rate": 0.03, "max_iter": 160},
     ]:
-        mdl = XGBClassifier(
+        mdl = HistGradientBoostingClassifier(
             **params,
-            subsample=0.8,
-            colsample_bytree=0.8,
-            reg_lambda=5.0,
-            eval_metric="logloss",
+            l2_regularization=5.0,
             random_state=42,
-            n_jobs=2,
         )
         mdl.fit(X_tr, y_tr)
         val_auc = float(roc_auc_score(y_va, mdl.predict_proba(X_va)[:, 1]))
-        if val_auc > best_xgb_val_auc:
-            best_xgb_val_auc = val_auc
-            best_xgb = mdl
-            best_xgb_params = params
+        if val_auc > best_hgb_val_auc:
+            best_hgb_val_auc = val_auc
+            best_hgb = mdl
+            best_hgb_params = params
 
-    assert best_xgb is not None
-    xgb_tr = _clf_metrics(y_tr, best_xgb.predict_proba(X_tr)[:, 1])
-    xgb_va = _clf_metrics(y_va, best_xgb.predict_proba(X_va)[:, 1])
-    xgb_te = _clf_metrics(y_te, best_xgb.predict_proba(X_te)[:, 1])
+    assert best_hgb is not None
+    hgb_tr = _clf_metrics(y_tr, best_hgb.predict_proba(X_tr)[:, 1])
+    hgb_va = _clf_metrics(y_va, best_hgb.predict_proba(X_va)[:, 1])
+    hgb_te = _clf_metrics(y_te, best_hgb.predict_proba(X_te)[:, 1])
 
     # Select winner strictly by validation ROC-AUC (never peeking at test!)
     candidates = [
         ("LogisticRegression", logreg, lr_tr, lr_va, lr_te),
-        ("RandomForest", rf, rf_tr, rf_va, rf_te),
-        ("XGBoostClassifier", best_xgb, xgb_tr, xgb_va, xgb_te),
+        ("HistGradientBoostingClassifier", best_hgb, hgb_tr, hgb_va, hgb_te),
     ]
     winner_name, winner_model, w_tr, w_va, w_te = max(candidates, key=lambda c: c[3]["roc_auc"])
 
@@ -139,16 +120,10 @@ def train(
                     "ROC-AUC": lr_te["roc_auc"],
                 },
                 {
-                    "Model": "RandomForest",
-                    "Accuracy": rf_te["accuracy"],
-                    "F1": rf_te["f1"],
-                    "ROC-AUC": rf_te["roc_auc"],
-                },
-                {
-                    "Model": "XGBoost",
-                    "Accuracy": xgb_te["accuracy"],
-                    "F1": xgb_te["f1"],
-                    "ROC-AUC": xgb_te["roc_auc"],
+                    "Model": "HistGB",
+                    "Accuracy": hgb_te["accuracy"],
+                    "F1": hgb_te["f1"],
+                    "ROC-AUC": hgb_te["roc_auc"],
                 },
             ]
         ).set_index("Model")
@@ -173,8 +148,7 @@ def train(
     metrics = {
         "selected_model": winner_name,
         "logreg_test": lr_te,
-        "rf_test": rf_te,
-        "xgboost_test": xgb_te,
+        "hgb_test": hgb_te,
         "winner_train": w_tr,
         "winner_val": w_va,
         "winner_test": w_te,
@@ -182,7 +156,7 @@ def train(
     metadata = {
         "mode": mode,
         "model_name": winner_name,
-        "xgb_params": best_xgb_params,
+        "hgb_params": best_hgb_params,
         "embargo_days": split.embargo_days,
         "train_dates": split.train_dates,
         "val_dates": split.val_dates,

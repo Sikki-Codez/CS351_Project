@@ -127,7 +127,6 @@ def generate_experiments_markdown(
                 ("NaiveMeanBaseline", "naive_mean_test"),
                 ("Ridge", "ridge_test"),
                 ("HistGradientBoosting", "hgb_test"),
-                ("XGBoostRegressor", "xgboost_test"),
             ]:
                 m = block.get(m_key, {})
                 if m:
@@ -263,8 +262,8 @@ def generate_experiments_markdown(
             "",
             "## Generated Figures (`docs/figures/`)",
             "",
-            "- `ts_kse100_forecast.png` — KSE-100 test forecast (Naive vs ARIMA vs XGBoost)",
-            "- `classification_comparison.png` — Next-5-day direction (LogReg vs RF vs XGBoost)",
+            "- `ts_kse100_forecast.png` — KSE-100 test forecast (Naive vs ARIMA vs HistGB)",
+            "- `classification_comparison.png` — Next-5-day direction (LogReg vs RF vs HistGB)",
             "- `regression_comparison.png` — Next-5-day return & volatility RMSE comparison",
             "- `clustering_stock_segments.png` — KMeans silhouette & stock risk-return clusters",
             "- `clustering_market_regimes.png` — KSE-100 volatility regime timeline",

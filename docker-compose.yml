@@ -1,0 +1,62 @@
+# Optional Bonus (Objective 5): Full MLOps stack (FastAPI + Prefect Server + Postgres)
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: alphaflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-prefect}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-prefect}
+      POSTGRES_DB: ${POSTGRES_DB:-prefect}
+    volumes:
+      - prefect_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-prefect} -d ${POSTGRES_DB:-prefect}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  prefect-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alphaflow-prefect
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://${POSTGRES_USER:-prefect}:${POSTGRES_PASSWORD:-prefect}@postgres:5432/${POSTGRES_DB:-prefect}
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_SERVER_API_PORT: 4200
+    command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    ports:
+      - "4200:4200"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alphaflow-api
+    restart: unless-stopped
+    depends_on:
+      - prefect-server
+    environment:
+      ALPHAFLOW_DATA_MODE: ${ALPHAFLOW_DATA_MODE:-sample}
+      PREFECT_API_URL: http://prefect-server:4200/api
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    volumes:
+      - alphaflow_models:/app/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  prefect_pg_data:
+  alphaflow_models:

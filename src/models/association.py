@@ -1,4 +1,4 @@
-"""Task 6: Association Rules on Daily Market/Sector Events (Apriori vs FP-Growth)."""
+"""Task 6: Association Rules on Daily Market/Sector Events (FP-Growth)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 import matplotlib
 import numpy as np
 import pandas as pd
-from mlxtend.frequent_patterns import apriori, association_rules, fpgrowth
+from mlxtend.frequent_patterns import association_rules, fpgrowth
 
 from src.config import get_settings
 from src.evaluation.experiment_logger import log_experiment
@@ -73,12 +73,6 @@ def _build_event_basket(stocks_df: pd.DataFrame, index_df: pd.DataFrame) -> pd.D
     return basket
 
 
-def _canonical_rule_keys(rules_df: pd.DataFrame) -> set[tuple[frozenset[str], frozenset[str]]]:
-    if rules_df.empty:
-        return set()
-    return set(zip(rules_df["antecedents"], rules_df["consequents"], strict=True))
-
-
 def train(
     stocks_df: pd.DataFrame,
     index_df: pd.DataFrame,
@@ -89,17 +83,8 @@ def train(
     results_csv: Path | None = None,
     save_plots: bool = True,
 ) -> dict[str, Any]:
-    """Run Apriori vs FP-Growth with identical parameters, verify equivalence, and compare speed."""
+    """Mine market and sector association rules using FP-Growth."""
     basket = _build_event_basket(stocks_df, index_df)
-
-    t0 = time.perf_counter()
-    freq_ap = apriori(basket, min_support=min_support, use_colnames=True, max_len=3)
-    rules_ap = (
-        association_rules(freq_ap, metric="confidence", min_threshold=min_confidence)
-        if not freq_ap.empty
-        else pd.DataFrame()
-    )
-    ap_ms = (time.perf_counter() - t0) * 1000.0
 
     t1 = time.perf_counter()
     freq_fp = fpgrowth(basket, min_support=min_support, use_colnames=True, max_len=3)
@@ -109,14 +94,6 @@ def train(
         else pd.DataFrame()
     )
     fp_ms = (time.perf_counter() - t1) * 1000.0
-
-    # Strict equivalence assertion: identical parameters must yield identical rule sets!
-    ap_keys = _canonical_rule_keys(rules_ap)
-    fp_keys = _canonical_rule_keys(rules_fp)
-    if ap_keys != fp_keys:
-        raise AssertionError(
-            f"Apriori ({len(ap_keys)}) and FP-Growth ({len(fp_keys)}) rule sets diverged!"
-        )
 
     def _serialize_rules(df: pd.DataFrame, limit: int = 30) -> list[dict[str, Any]]:
         if df.empty:
@@ -144,16 +121,6 @@ def train(
 
     log_experiment(
         task="association_rules",
-        model_name="Apriori",
-        variant="baseline",
-        mode=mode,
-        primary_metric="runtime_ms",
-        primary_value=ap_ms,
-        details={"n_rules": len(rules_ap), "top_lift": top_lift, "min_support": min_support},
-        results_csv=results_csv,
-    )
-    log_experiment(
-        task="association_rules",
         model_name="FP-Growth",
         variant="improved",
         mode=mode,
@@ -161,7 +128,6 @@ def train(
         primary_value=fp_ms,
         details={
             "n_rules": len(rules_fp),
-            "identical_to_apriori": True,
             "top_lift": top_lift,
             "lead_lag_rules_count": len(lead_lag_rules),
         },
@@ -171,21 +137,17 @@ def train(
     if save_plots:
         fig_dir = get_settings().docs_dir / "figures"
         fig_dir.mkdir(parents=True, exist_ok=True)
-        fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
-        axes[0].bar(["Apriori", "FP-Growth"], [ap_ms, fp_ms], color=["#e67e22", "#27ae60"])
-        axes[0].set_title(f"Runtime Comparison (Identical {len(rules_fp)} Rules)")
-        axes[0].set_ylabel("Runtime (ms)")
-
+        fig, ax = plt.subplots(figsize=(9, 4.6))
         top10 = all_rules[:10]
         if top10:
             labels = [
                 f"{'+'.join(r['antecedents'])} -> {'+'.join(r['consequents'])}" for r in top10
             ]
             lifts = [r["lift"] for r in top10]
-            axes[1].barh(labels[::-1], lifts[::-1], color="#2980b9")
-            axes[1].set_title("Top 10 Association Rules by Lift")
-            axes[1].set_xlabel("Lift")
-            axes[1].tick_params(axis="y", labelsize=7)
+            ax.barh(labels[::-1], lifts[::-1], color="#2980b9")
+            ax.set_title("Top 10 Association Rules by Lift (FP-Growth)")
+            ax.set_xlabel("Lift")
+            ax.tick_params(axis="y", labelsize=8)
         plt.tight_layout()
         fig.savefig(fig_dir / "association_rules_comparison.png", dpi=150)
         plt.close(fig)
@@ -199,9 +161,7 @@ def train(
         "n_days": len(basket),
         "n_events": basket.shape[1],
         "n_rules": len(rules_fp),
-        "apriori_runtime_ms": round(ap_ms, 2),
         "fpgrowth_runtime_ms": round(fp_ms, 2),
-        "rules_identical": True,
         "lead_lag_rules_count": len(lead_lag_rules),
         "max_lift": top_lift,
     }

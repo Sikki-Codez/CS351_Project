@@ -1,4 +1,4 @@
-"""Task 4: Stock Risk/Return Clustering (KMeans) & Market Volatility Regimes (GMM vs KMeans)."""
+"""Task 4: Stock Risk/Return Clustering & Market Volatility Regimes (K-Means)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
-from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
 from src.config import get_settings
@@ -139,7 +138,7 @@ def train(
         results_csv=results_csv,
     )
 
-    # Part B: Market Volatility Regimes on KSE-100 index (KMeans baseline vs GMM)
+    # Part B: Market Volatility Regimes on KSE-100 index (K-Means, 3 volatility states)
     idx = index_df.sort_values("date").copy()
     idx["ret"] = idx["close"].pct_change()
     idx["vol_20d"] = idx["ret"].rolling(20).std() * np.sqrt(252.0)
@@ -153,11 +152,7 @@ def train(
     km_reg_labels = km_reg.fit_predict(X_reg)
     km_reg_sil = round(float(silhouette_score(X_reg, km_reg_labels)), 4)
 
-    gmm_reg = GaussianMixture(n_components=3, covariance_type="full", random_state=42)
-    gmm_labels = gmm_reg.fit_predict(X_reg)
-    gmm_sil = round(float(silhouette_score(X_reg, gmm_labels)), 4)
-
-    idx["regime_id"] = gmm_labels
+    idx["regime_id"] = km_reg_labels
     reg_order = idx.groupby("regime_id")["vol_20d"].mean().sort_values().index.tolist()
     reg_names = {
         reg_order[0]: "Low-Volatility Calm",
@@ -169,21 +164,11 @@ def train(
     log_experiment(
         task="clustering_market_regimes",
         model_name="KMeans(k=3)",
-        variant="baseline",
+        variant="improved",
         mode=mode,
         primary_metric="silhouette",
         primary_value=km_reg_sil,
         details={"silhouette": km_reg_sil},
-        results_csv=results_csv,
-    )
-    log_experiment(
-        task="clustering_market_regimes",
-        model_name="GaussianMixture(k=3)",
-        variant="improved",
-        mode=mode,
-        primary_metric="silhouette",
-        primary_value=gmm_sil,
-        details={"silhouette": gmm_sil, "bic": round(float(gmm_reg.bic(X_reg)), 2)},
         results_csv=results_csv,
     )
 
@@ -225,7 +210,7 @@ def train(
             ax2.scatter(
                 grp["date"], grp["vol_20d"], s=6, label=rlabel, color=colors[rlabel], alpha=0.7
             )
-        ax2.set_title("KSE-100 Market Volatility Regimes (GMM, 3 States)")
+        ax2.set_title("KSE-100 Market Volatility Regimes (K-Means, 3 States)")
         ax2.set_ylabel("20-Day Annualized Volatility")
         ax2.set_xlabel("Date")
         ax2.legend()
@@ -239,7 +224,7 @@ def train(
         "stock_feature_columns": feat_cols,
         "stock_profiles": profiles.to_dict(orient="records"),
         "stock_lookup": profiles.set_index("symbol").to_dict(orient="index"),
-        "regime_gmm": gmm_reg,
+        "regime_kmeans": km_reg,
         "regime_scaler": reg_scaler,
         "latest_market_regime": str(idx["regime_label"].iloc[-1]),
         "latest_market_vol_20d": round(float(idx["vol_20d"].iloc[-1]), 4),
@@ -249,7 +234,6 @@ def train(
         "stock_silhouette": silhouettes[best_k],
         "stock_baseline_k2_silhouette": silhouettes[baseline_k],
         "regime_kmeans_silhouette": km_reg_sil,
-        "regime_gmm_silhouette": gmm_sil,
     }
     metadata = {
         "mode": mode,

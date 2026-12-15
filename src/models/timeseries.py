@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import warnings
 from pathlib import Path
 from typing import Any
 
 import matplotlib
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
-from statsmodels.tsa.arima.model import ARIMA
-from xgboost import XGBRegressor
 
 from src.config import get_settings
 from src.evaluation.experiment_logger import log_experiment
@@ -45,21 +43,6 @@ def _ts_metrics(
     }
 
 
-def _fit_arima_one_step(
-    train_rets: np.ndarray,
-    eval_rets: np.ndarray,
-) -> np.ndarray:
-    """Fit ARIMA(1,0,1) on train returns and produce causal one-step-ahead forecasts."""
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        model = ARIMA(train_rets, order=(1, 0, 1))
-        fitted = model.fit()
-        # Apply fixed parameters causally across eval_rets (no refit look-ahead)
-        applied = fitted.apply(np.concatenate([train_rets, eval_rets]))
-        preds = applied.fittedvalues[len(train_rets) :]
-    return np.asarray(preds, dtype=float)
-
-
 def train(
     index_df: pd.DataFrame,
     mode: str = "full",
@@ -67,7 +50,7 @@ def train(
     results_csv: Path | None = None,
     save_plots: bool = True,
 ) -> dict[str, Any]:
-    """Train Naive, ARIMA(1,0,1), and tuned XGBoost time-series models on KSE-100 index."""
+    """Train Naive persistence baseline vs tuned HistGradientBoosting on KSE-100 index."""
     feat_df = build_index_features(index_df, horizon=1)
     split = chronological_embargo_split(feat_df, embargo_days=5)
 
@@ -78,32 +61,24 @@ def train(
     c_val = split.val["close"].to_numpy()
     c_test = split.test["close"].to_numpy()
 
-    # 1. Baseline A: Naive persistence (predicted return = 0, tomorrow's close = today's close)
+    # 1. Baseline: Naive persistence (predicted return = 0, tomorrow's close = today's close)
     naive_val_m = _ts_metrics(y_val, np.zeros_like(y_val), c_val)
     naive_test_m = _ts_metrics(y_test, np.zeros_like(y_test), c_test)
 
-    # 2. Baseline B: ARIMA(1,0,1) on index returns
-    arima_val_pred = _fit_arima_one_step(y_train, y_val)
-    arima_test_pred = _fit_arima_one_step(np.concatenate([y_train, y_val]), y_test)
-    arima_val_m = _ts_metrics(y_val, arima_val_pred, c_val)
-    arima_test_m = _ts_metrics(y_test, arima_test_pred, c_test)
-
-    # 3. Improved: XGBoost tuned on chronological validation split
-    best_model: XGBRegressor | None = None
+    # 2. Improved: CPU-only HistGradientBoosting tuned on chronological validation split
+    best_model: HistGradientBoostingRegressor | None = None
     best_val_rmse = float("inf")
     best_params: dict[str, Any] = {}
     grid = [
-        {"max_depth": 2, "learning_rate": 0.03, "n_estimators": 100, "subsample": 0.8},
-        {"max_depth": 3, "learning_rate": 0.03, "n_estimators": 150, "subsample": 0.8},
-        {"max_depth": 3, "learning_rate": 0.05, "n_estimators": 200, "subsample": 0.8},
+        {"max_depth": 2, "learning_rate": 0.03, "max_iter": 100},
+        {"max_depth": 3, "learning_rate": 0.03, "max_iter": 150},
+        {"max_depth": 3, "learning_rate": 0.05, "max_iter": 200},
     ]
     for params in grid:
-        mdl = XGBRegressor(
+        mdl = HistGradientBoostingRegressor(
             **params,
-            colsample_bytree=0.8,
-            reg_lambda=5.0,
+            l2_regularization=5.0,
             random_state=42,
-            n_jobs=2,
         )
         mdl.fit(X_train, y_train)
         val_pred = mdl.predict(X_val)
@@ -114,12 +89,12 @@ def train(
             best_params = params
 
     assert best_model is not None
-    xgb_train_m = _ts_metrics(y_train, best_model.predict(X_train), c_train)
-    xgb_val_m = _ts_metrics(y_val, best_model.predict(X_val), c_val)
-    xgb_test_pred = best_model.predict(X_test)
-    xgb_test_m = _ts_metrics(y_test, xgb_test_pred, c_test)
+    hgb_train_m = _ts_metrics(y_train, best_model.predict(X_train), c_train)
+    hgb_val_m = _ts_metrics(y_val, best_model.predict(X_val), c_val)
+    hgb_test_pred = best_model.predict(X_test)
+    hgb_test_m = _ts_metrics(y_test, hgb_test_pred, c_test)
 
-    # Log all three variants
+    # Log baseline and improved variants
     log_experiment(
         task="timeseries_kse100",
         model_name="NaivePersistence",
@@ -133,25 +108,14 @@ def train(
     )
     log_experiment(
         task="timeseries_kse100",
-        model_name="ARIMA(1,0,1)",
-        variant="baseline",
-        mode=mode,
-        primary_metric="rmse_return",
-        primary_value=arima_test_m["rmse_return"],
-        val_primary_value=arima_val_m["rmse_return"],
-        details={"test": arima_test_m, "val": arima_val_m},
-        results_csv=results_csv,
-    )
-    log_experiment(
-        task="timeseries_kse100",
-        model_name="XGBoostRegressor",
+        model_name="HistGradientBoostingRegressor",
         variant="improved",
         mode=mode,
         primary_metric="rmse_return",
-        primary_value=xgb_test_m["rmse_return"],
-        val_primary_value=xgb_val_m["rmse_return"],
-        train_primary_value=xgb_train_m["rmse_return"],
-        details={"params": best_params, "test": xgb_test_m, "val": xgb_val_m, "train": xgb_train_m},
+        primary_value=hgb_test_m["rmse_return"],
+        val_primary_value=hgb_val_m["rmse_return"],
+        train_primary_value=hgb_train_m["rmse_return"],
+        details={"params": best_params, "test": hgb_test_m, "val": hgb_val_m, "train": hgb_train_m},
         results_csv=results_csv,
     )
 
@@ -160,12 +124,13 @@ def train(
         fig_dir.mkdir(parents=True, exist_ok=True)
         dates = split.test["date"]
         actual_lvl = c_test * (1.0 + y_test)
-        xgb_lvl = c_test * (1.0 + xgb_test_pred)
-        arima_lvl = c_test * (1.0 + arima_test_pred)
+        hgb_lvl = c_test * (1.0 + hgb_test_pred)
         fig, ax = plt.subplots(figsize=(11, 4.8))
         ax.plot(dates, actual_lvl, label="Actual Next-Day Close", color="#1b2631", linewidth=1.6)
-        ax.plot(dates, arima_lvl, label="ARIMA(1,0,1)", color="#e67e22", alpha=0.8, linestyle="--")
-        ax.plot(dates, xgb_lvl, label="XGBoost (Causal Features)", color="#2980b9", alpha=0.85)
+        ax.plot(
+            dates, c_test, label="Naive Persistence", color="#e67e22", alpha=0.8, linestyle="--"
+        )
+        ax.plot(dates, hgb_lvl, label="HistGB (Causal Features)", color="#2980b9", alpha=0.85)
         ax.set_title(f"KSE-100 Test-Period 1-Day Ahead Forecast ({mode} mode)")
         ax.set_ylabel("Index Level (Points)")
         ax.set_xlabel("Date")
@@ -181,14 +146,13 @@ def train(
     }
     metrics = {
         "naive_test": naive_test_m,
-        "arima_test": arima_test_m,
-        "xgboost_train": xgb_train_m,
-        "xgboost_val": xgb_val_m,
-        "xgboost_test": xgb_test_m,
+        "hgb_train": hgb_train_m,
+        "hgb_val": hgb_val_m,
+        "hgb_test": hgb_test_m,
     }
     metadata = {
         "mode": mode,
-        "model_name": "XGBoostRegressor",
+        "model_name": "HistGradientBoostingRegressor",
         "best_params": best_params,
         "embargo_days": split.embargo_days,
         "train_dates": split.train_dates,

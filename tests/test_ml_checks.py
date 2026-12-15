@@ -92,7 +92,7 @@ def test_ml_model_performance_thresholds(tmp_path: Path) -> None:
     )
 
     # 1. Time-series return RMSE must be finite and reasonable (< 5% daily RMSE)
-    ts_rmse = out["timeseries"]["metrics"]["xgboost_test"]["rmse_return"]
+    ts_rmse = out["timeseries"]["metrics"]["hgb_test"]["rmse_return"]
     assert 0.0 < ts_rmse < 0.05, f"Unexpectedly high index return RMSE: {ts_rmse}"
 
     # 2. Classification ROC-AUC must not collapse (sanity floor >= 0.40 on small sample test)
@@ -105,12 +105,12 @@ def test_ml_model_performance_thresholds(tmp_path: Path) -> None:
     assert 0.0 < reg_ret_rmse < 0.25, f"5-day return RMSE out of bounds: {reg_ret_rmse}"
     assert 0.0 < reg_vol_rmse < 0.50, f"5-day volatility RMSE out of bounds: {reg_vol_rmse}"
 
-    # 4. Association rules equivalence check (Apriori == FP-Growth)
-    assert out["association"]["metrics"]["rules_identical"] is True
+    # 4. Association rules sanity check (FP-Growth)
+    assert out["association"]["metrics"]["n_rules"] >= 0
 
-    # 5. Clustering silhouette must be positive
+    # 5. Clustering silhouette must be positive (K-Means)
     assert out["clustering"]["metrics"]["stock_silhouette"] > 0.0
-    assert out["clustering"]["metrics"]["regime_gmm_silhouette"] > 0.0
+    assert out["clustering"]["metrics"]["regime_kmeans_silhouette"] > 0.0
 
     # 6. PCA must explain > 20% variance with top components
     assert out["pca"]["metrics"]["full_explained_variance"] > 0.20

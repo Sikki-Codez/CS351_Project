@@ -1,0 +1,54 @@
+name: AlphaFlow Model Training Trigger
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Training dataset mode ('sample' for fast offline CI, 'full' for live PSX)"
+        required: true
+        default: "sample"
+        type: choice
+        options:
+          - sample
+          - full
+  schedule:
+    # Mon-Fri at 12:30 UTC (17:30 PKT, after PSX market close)
+    - cron: "30 12 * * 1-5"
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    env:
+      ALPHAFLOW_DATA_MODE: ${{ inputs.mode || 'sample' }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Prefect orchestrated ML pipeline
+        run: python -m flows.alphaflow_pipeline --mode ${{ inputs.mode || 'sample' }}
+
+      - name: Verify Evidently ML quality gates
+        run: pytest -v tests/test_ml_checks.py
+
+      - name: Upload trained model artifacts & experiment results
+        uses: actions/upload-artifact@v4
+        with:
+          name: alphaflow-artifacts-${{ inputs.mode || 'sample' }}
+          path: |
+            models/
+            experiments/results.csv
+          retention-days: 7
