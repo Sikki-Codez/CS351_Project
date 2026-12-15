@@ -1,8 +1,0 @@
-# Stage 4 will implement the full Docker Compose stack (API + Prefect + Postgres).
-services:
-  api:
-    build: .
-    env_file:
-      - .env.example
-    ports:
-      - "8000:8000"
