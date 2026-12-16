@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AlphaFlow — Where to Invest on PSX</title>
-  <link rel="stylesheet" href="/static/styles.css?v=7" />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
   <div class="container">
@@ -32,7 +32,7 @@
     <section class="advisor-hero">
       <h2>Where Can You Profit Most Today?</h2>
       <p class="hero-sub">
-        Pick your risk comfort and enter your budget in PKR. AlphaFlow scans live PSX companies using its ML models and tells you exactly where to invest and where NOT to invest.
+        Pick your risk comfort and enter your budget in PKR. AlphaFlow scans live PSX companies using its ML models to suggest where to invest and where NOT to invest.
       </p>
 
       <div class="advisor-controls">
@@ -62,14 +62,10 @@
 
     <!-- SECTION 1: WHERE TO INVEST -->
     <section class="card">
-      <div class="section-head">
-        <div>
-          <h3 style="color:#15803d;">Where to Invest (Highest Expected Profit)</h3>
-          <p class="card-sub" style="margin-bottom:0;">
-            Top companies picked by our ML models for your risk level — with more of your budget placed into the strongest picks.
-          </p>
-        </div>
-      </div>
+      <h3 style="color:#15803d;">Where to Invest (Highest Expected Profit)</h3>
+      <p class="card-sub">
+        Top companies picked by our ML models for your risk level. Click any company card to see its predicted price trend below.
+      </p>
       <div id="invest-grid" class="picks-grid">
         <div class="muted">Calculating best investment picks...</div>
       </div>
@@ -77,25 +73,52 @@
 
     <!-- SECTION 2: WHERE NOT TO INVEST -->
     <section class="card">
-      <div class="section-head">
-        <div>
-          <h3 style="color:#b91c1c;">Where NOT to Invest Right Now (Avoid)</h3>
-          <p class="card-sub" style="margin-bottom:0;">
-            Companies with the weakest expected return or highest downside risk right now.
-          </p>
-        </div>
-      </div>
+      <h3 style="color:#b91c1c;">Where NOT to Invest Right Now (Avoid)</h3>
+      <p class="card-sub">
+        Companies with the weakest expected return or highest downside risk right now. Click any card to inspect its trend.
+      </p>
       <div id="avoid-grid" class="picks-grid">
         <div class="muted">Checking companies to avoid...</div>
       </div>
     </section>
 
+    <!-- SECTION 3: BROWSABLE COMPANY EXPLORER & PREDICTED TREND -->
+    <section class="card" id="explorer-section">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3>Explore Any Company &amp; Predicted Trend</h3>
+          <p class="card-sub" style="margin-bottom:0;">
+            Click any company pill below — or type any PSX code (like <strong>EFERT</strong>, <strong>PSO</strong>, <strong>MARI</strong>, <strong>OGDC</strong>) — to view its live price and predicted trend.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="browse-input" list="browse-datalist" type="text" class="inline-input" placeholder="Search any PSX code..." />
+          <datalist id="browse-datalist"></datalist>
+          <select id="browse-horizon" class="inline-input">
+            <option value="5">Next 1 Week</option>
+            <option value="10" selected>Next 2 Weeks</option>
+            <option value="15">Next 3 Weeks</option>
+          </select>
+          <button id="btn-browse-go" class="btn dark-primary small">View Trend</button>
+        </div>
+      </div>
+
+      <!-- Clickable Browsable Company Pills -->
+      <div id="company-pills" class="pills-bar"></div>
+
+      <!-- Selected Company Summary + Predicted Trend Chart -->
+      <div id="company-detail-bar" class="detail-row"></div>
+      <div id="company-trend-chart" class="chart-wrap muted">
+        Select a company above to view its predicted price trend.
+      </div>
+    </section>
+
     <footer class="footer-note">
       AlphaFlow is a CS351 university educational project powered by live Pakistan Stock Exchange (PSX) data.
-      It is not licensed financial advice — investing always involves risk.
+      Profit figures are ML estimates (actual weekly stock moves typically vary by ±4%) and are not guaranteed financial advice.
     </footer>
   </div>
 
-  <script src="/static/app.js?v=7"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>

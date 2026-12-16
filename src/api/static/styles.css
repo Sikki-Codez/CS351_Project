@@ -239,6 +239,7 @@ body {
 }
 
 .pick-card {
+  cursor: pointer;
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-top: 4px solid var(--green);
@@ -248,6 +249,89 @@ body {
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pick-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.inline-input {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+}
+
+.inline-input:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.pills-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.company-pill {
+  cursor: pointer;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+
+.company-pill:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.company-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.detail-box {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+
+.detail-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.detail-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.chart-wrap {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
 }
 
 .pick-card.avoid {
