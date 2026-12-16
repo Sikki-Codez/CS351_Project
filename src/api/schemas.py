@@ -72,6 +72,18 @@ class RecommendRequest(BaseModel):
     top_n: int = Field(default=5, ge=1, le=20)
 
 
+class InvestPlanRequest(BaseModel):
+    """ML-driven investment plan request (risk level + PKR budget)."""
+
+    risk_level: str = Field(
+        default="moderate",
+        pattern="^(conservative|moderate|aggressive)$",
+        description="Investor risk comfort: conservative, moderate, or aggressive",
+    )
+    budget_pkr: float = Field(default=100_000.0, ge=1_000.0, description="Investment budget in PKR")
+    top_n: int = Field(default=5, ge=1, le=10)
+
+
 class HealthResponse(BaseModel):
     status: str
     data_mode: str

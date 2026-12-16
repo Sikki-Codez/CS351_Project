@@ -210,8 +210,10 @@ class ModelStore:
 
         return latest_row, clean_hist, True
 
-    def refresh_daily_top10(self, top_n: int = 10, lookback_days: int = 160) -> dict[str, Any]:
+    def refresh_daily_top10(self, top_n: int = 25, lookback_days: int = 160) -> dict[str, Any]:
         """Dynamically pick today's Top-N most active KSE-100 companies from live PSX board."""
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
         reader = self._get_live_reader()
         board = reader.index_constituents("KSE100")
         if board.empty or "symbol" not in board.columns:
@@ -228,6 +230,10 @@ class ModelStore:
         today = date.today()
         start_dt = today - timedelta(days=lookback_days)
 
+        # Warm sector lookup once before parallel downloads
+        if top_symbols:
+            self._lookup_sector(top_symbols[0])
+
         # Refresh KSE-100 index tail first
         if self.index_df is not None:
             try:
@@ -239,24 +245,32 @@ class ModelStore:
                     merged_idx = merged_idx.sort_values("date").drop_duplicates("date", keep="last")
                     self.index_df, _ = validate_ohlcv(merged_idx)
             except Exception as exc:  # noqa: BLE001
-                logger.warning("Could not refresh KSE-100 index during Top-10 refresh: %s", exc)
+                logger.warning("Could not refresh KSE-100 index during Top-N refresh: %s", exc)
 
-        frames: list[pd.DataFrame] = []
-        loaded_syms: list[str] = []
-        for sym in top_symbols:
+        def _fetch_one(sym: str) -> tuple[str, pd.DataFrame | None]:
             try:
                 df = reader.stocks(sym, start=start_dt, end=today)
                 if not df.empty and len(df) >= 55:
                     df["symbol"] = sym
                     df["sector_name"] = self._lookup_sector(sym)
                     df["source"] = "psx_data_reader"
+                    return sym, df
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Skipping %s during live Top-N refresh: %s", sym, exc)
+            return sym, None
+
+        frames: list[pd.DataFrame] = []
+        loaded_syms: list[str] = []
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futs = [pool.submit(_fetch_one, s) for s in top_symbols]
+            for fut in as_completed(futs):
+                sym, df = fut.result()
+                if df is not None:
                     frames.append(df)
                     loaded_syms.append(sym)
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("Skipping %s during daily Top-10 refresh: %s", sym, exc)
 
         if not frames or self.index_df is None:
-            raise RuntimeError("Failed to download live history for today's Top-10 KSE-100 stocks.")
+            raise RuntimeError("Failed to download live history for today's Top-N KSE-100 stocks.")
 
         combined = pd.concat(frames, ignore_index=True)
         clean_stocks, _ = validate_ohlcv(combined)
@@ -283,7 +297,7 @@ class ModelStore:
             "refreshed_at_utc": self.last_data_refresh_utc,
             "latest_date": latest_date,
             "count": len(loaded_syms),
-            "symbols": loaded_syms,
+            "symbols": sorted(loaded_syms),
         }
 
     def require(self, task: str) -> tuple[Any, dict[str, Any], dict[str, Any]]:

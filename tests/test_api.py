@@ -160,3 +160,13 @@ def test_forecast_segments_similar_recommend_rules_signals_backtest(client: Test
     assert c_data["symbol"] == "OGDC"
     assert c_data["close"] > 0
     assert len(c_data["forecast"]) == 5
+
+    plan = client.post(
+        "/invest/plan",
+        json={"risk_level": "moderate", "budget_pkr": 100000, "top_n": 3},
+    )
+    assert plan.status_code == 200
+    p_data = plan.json()["data"]
+    assert len(p_data["invest_in"]) == 3
+    assert len(p_data["avoid"]) == 3
+    assert p_data["invest_in"][0]["allocated_pkr"] >= p_data["invest_in"][-1]["allocated_pkr"]

@@ -21,6 +21,7 @@ from src.api.schemas import (
     DirectionRequest,
     GenericAPIResponse,
     HealthResponse,
+    InvestPlanRequest,
     RecommendRequest,
     StockFeaturePayload,
 )
@@ -363,17 +364,132 @@ def create_app(
         )
 
     @app.post("/market/refresh", response_model=GenericAPIResponse)
-    def refresh_market_top10(
-        top_n: int = Query(default=10, ge=5, le=20),
+    def refresh_market_top_n(
+        top_n: int = Query(default=25, ge=5, le=50),
     ) -> GenericAPIResponse:
         """Dynamically pick today's Top-N most actively traded KSE-100 companies from PSX."""
         try:
             info = store.refresh_daily_top10(top_n=top_n)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(
-                status_code=503, detail=f"Live KSE-100 Top-10 refresh failed: {exc}"
+                status_code=503, detail=f"Live KSE-100 refresh failed: {exc}"
             ) from exc
         return GenericAPIResponse(data=info)
+
+    @app.post("/invest/plan", response_model=GenericAPIResponse)
+    def invest_plan(req: InvestPlanRequest) -> GenericAPIResponse:
+        """Use ML models to recommend where to profit most and where NOT to invest."""
+        reg_art, reg_meta, _ = store.require("regression")
+        clf_art, _, _ = store.require("classification")
+        if store.latest_features_df is None or store.latest_features_df.empty:
+            raise HTTPException(status_code=503, detail="Latest market data unavailable.")
+
+        latest = store.latest_features_df.copy()
+        reg_preds = regression.predict(reg_art, latest[STOCK_FEATURE_COLUMNS])
+        clf_preds = classification.predict(clf_art, latest[STOCK_FEATURE_COLUMNS])
+        scored = pd.concat(
+            [
+                latest[["symbol", "date", "close", "sector_name"]].reset_index(drop=True),
+                reg_preds.reset_index(drop=True),
+                clf_preds.reset_index(drop=True),
+            ],
+            axis=1,
+        )
+        scored["date"] = pd.to_datetime(scored["date"]).dt.strftime("%Y-%m-%d")
+
+        # Risk-adjusted profit score combining Random Forest return, up-probability & volatility
+        vol_safe = scored["predicted_volatility_5d"].clip(lower=0.10)
+        if req.risk_level == "conservative":
+            vol_cap = float(scored["predicted_volatility_5d"].median())
+            pool = scored[scored["predicted_volatility_5d"] <= vol_cap].copy()
+            if len(pool) < req.top_n:
+                pool = scored.copy()
+            pool["invest_score"] = (
+                pool["predicted_return_5d"] + 0.02 * (pool["prob_up_5d"] - 0.5)
+            ) / vol_safe.loc[pool.index]
+        elif req.risk_level == "moderate":
+            pool = scored.copy()
+            pool["invest_score"] = (
+                pool["predicted_return_5d"] + 0.02 * (pool["prob_up_5d"] - 0.5)
+            ) / (vol_safe**0.5)
+        else:  # aggressive: pure maximum expected profit
+            pool = scored.copy()
+            pool["invest_score"] = pool["predicted_return_5d"] + 0.02 * (pool["prob_up_5d"] - 0.5)
+
+        picks_df = pool.sort_values("invest_score", ascending=False).head(req.top_n).copy()
+        picked_syms = set(picks_df["symbol"].tolist())
+
+        # Weight budget toward higher-ranked expected profit picks (rank-weighted)
+        n_picks = len(picks_df)
+        raw_weights = [float(n_picks - i) for i in range(n_picks)]
+        weight_sum = sum(raw_weights) or 1.0
+
+        invest_in: list[dict[str, Any]] = []
+        total_est_profit_pkr = 0.0
+        for idx_i, (_, row) in enumerate(picks_df.iterrows()):
+            alloc_pkr = round(req.budget_pkr * (raw_weights[idx_i] / weight_sum), 2)
+            price = float(row["close"])
+            shares = int(alloc_pkr // price) if price > 0 else 0
+            pred_ret = float(row["predicted_return_5d"])
+            est_profit = round(alloc_pkr * pred_ret, 2)
+            total_est_profit_pkr += est_profit
+            invest_in.append(
+                {
+                    "symbol": str(row["symbol"]),
+                    "sector_name": str(row["sector_name"]),
+                    "date": str(row["date"]),
+                    "close": round(price, 2),
+                    "allocated_pkr": alloc_pkr,
+                    "estimated_shares": shares,
+                    "expected_profit_pkr": est_profit,
+                    "predicted_return_5d": round(pred_ret, 6),
+                    "predicted_volatility_5d": round(float(row["predicted_volatility_5d"]), 6),
+                    "predicted_direction": str(row["predicted_direction"]),
+                    "prob_up_5d": round(float(row["prob_up_5d"]), 4),
+                }
+            )
+
+        # Avoid list: lowest expected return / highest downside risk outside top picks
+        avoid_pool = scored[~scored["symbol"].isin(picked_syms)].copy()
+        avoid_pool["avoid_score"] = avoid_pool["predicted_return_5d"] - 0.05 * avoid_pool[
+            "predicted_volatility_5d"
+        ]
+        avoid_df = avoid_pool.sort_values("avoid_score", ascending=True).head(req.top_n)
+        avoid_list: list[dict[str, Any]] = []
+        for _, row in avoid_df.iterrows():
+            pred_ret = float(row["predicted_return_5d"])
+            pred_vol = float(row["predicted_volatility_5d"])
+            if pred_ret < 0:
+                reason = "Expected to lose value over the next week."
+            elif pred_vol >= 0.42:
+                reason = "Price jumps around too wildly compared to its expected gain."
+            else:
+                reason = "Much weaker expected gain than our top picks."
+            avoid_list.append(
+                {
+                    "symbol": str(row["symbol"]),
+                    "sector_name": str(row["sector_name"]),
+                    "date": str(row["date"]),
+                    "close": round(float(row["close"]), 2),
+                    "predicted_return_5d": round(pred_ret, 6),
+                    "predicted_volatility_5d": round(pred_vol, 6),
+                    "predicted_direction": str(row["predicted_direction"]),
+                    "reason": reason,
+                }
+            )
+
+        return GenericAPIResponse(
+            data={
+                "risk_level": req.risk_level,
+                "budget_pkr": req.budget_pkr,
+                "companies_scanned": int(len(scored)),
+                "latest_date": str(scored["date"].max()),
+                "total_estimated_5d_profit_pkr": round(total_est_profit_pkr, 2),
+                "invest_in": invest_in,
+                "avoid": avoid_list,
+            },
+            model_version=reg_meta.get("version"),
+        )
 
     return app
 
