@@ -1,0 +1,670 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+% Color palette
+\definecolor{navy}{HTML}{0F2942}
+\definecolor{tealaccent}{HTML}{0D7377}
+\definecolor{slatebg}{HTML}{F4F7FA}
+\definecolor{bordergray}{HTML}{CBD5E1}
+\definecolor{warnbg}{HTML}{FEF3C7}
+\definecolor{warnborder}{HTML}{D97706}
+\definecolor{okbg}{HTML}{ECFDF5}
+\definecolor{okborder}{HTML}{059669}
+\definecolor{failbg}{HTML}{FEF2F2}
+\definecolor{failborder}{HTML}{DC2626}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=tealaccent,
+  citecolor=navy,
+  pdftitle={AlphaFlow — CS351 Semester Project Report},
+  pdfauthor={AlphaFlow Team (CS351 Artificial Intelligence, GIKI)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textcolor{gray}{AlphaFlow — CS351 AI Semester Project}}
+\rhead{\small\textcolor{gray}{PSX KSE-100 End-to-End MLOps Pipeline}}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Reusable callout box using core xcolor only
+\newcommand{\calloutbox}[3]{%
+  \begin{center}
+  \fcolorbox{#1}{#2}{%
+    \parbox{0.95\textwidth}{\vspace{4pt}#3\vspace{4pt}}%
+  }
+  \end{center}
+}
+
+% TikZ node styles
+\tikzset{
+  boxnode/.style={
+    rectangle, rounded corners=4pt, draw=navy, fill=slatebg,
+    thick, align=center, font=\footnotesize, inner sep=6pt, minimum height=0.9cm
+  },
+  accentnode/.style={
+    rectangle, rounded corners=4pt, draw=tealaccent, fill=okbg,
+    thick, align=center, font=\footnotesize, inner sep=6pt, minimum height=0.9cm
+  },
+  warnnode/.style={
+    rectangle, rounded corners=4pt, draw=warnborder, fill=warnbg,
+    thick, align=center, font=\footnotesize, inner sep=6pt, minimum height=0.9cm
+  },
+  failnode/.style={
+    rectangle, rounded corners=4pt, draw=failborder, fill=failbg,
+    thick, align=center, font=\footnotesize, inner sep=6pt, minimum height=0.9cm
+  },
+  arrow/.style={-{Stealth[length=2.5mm]}, thick, color=navy},
+  dasharrow/.style={-{Stealth[length=2.5mm]}, thick, dashed, color=tealaccent},
+  groupbox/.style={
+    rectangle, rounded corners=6pt, draw=bordergray, dashed,
+    inner sep=10pt, fill=white
+  }
+}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+  {\Large\bfseries\color{navy} GHULAM ISHAQ KHAN INSTITUTE OF ENGINEERING SCIENCES AND TECHNOLOGY (GIKI)\par}
+  \vspace{0.25cm}
+  {\large Faculty of Computer Science and Engineering\par}
+  \vspace{1.2cm}
+
+  {\rule{\textwidth}{1.5pt}\par}
+  \vspace{0.5cm}
+  {\Huge\bfseries\color{navy} AlphaFlow\par}
+  \vspace{0.3cm}
+  {\Large\bfseries End-to-End Machine Learning Deployment \& MLOps Pipeline\\for the Pakistan Stock Exchange (KSE-100)\par}
+  \vspace{0.5cm}
+  {\rule{\textwidth}{1.5pt}\par}
+
+  \vspace{1.0cm}
+  \begin{tabular}{rl}
+    \textbf{Course:} & CS351 Artificial Intelligence \\
+    \textbf{Course Instructor:} & Dr.\ Ali Imran Sandhu \\
+    \textbf{Selected Domain:} & \textbf{Economics \& Finance} (Pakistan Stock Exchange — KSE-100) \\
+    \textbf{Submission Deadline:} & Friday, 18 December 2026 \\
+    \textbf{Repository:} & \url{https://github.com/Sikki-Codez/CS351_Project} \\
+  \end{tabular}
+
+  \vspace{1.0cm}
+  {\large\bfseries Project Team \& Role Ownership\par}
+  \vspace{0.3cm}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{0.95\textwidth}{@{}llX@{}}
+    \toprule
+    \textbf{Member} & \textbf{Role} & \textbf{Core Responsibility} \\
+    \midrule
+    \textbf{Member 1} & Data \& Feature Engineer & Raw data ingestion, data quality validation, EDA, and financial feature engineering \\
+    \textbf{Member 2} & Predictive ML Engineer & Supervised forecasting models (Regression, Classification, Time Series) and model registry \\
+    \textbf{Member 3} & Analytics \& Backtesting Engineer & Unsupervised/pattern models (Clustering, PCA, Association, Recommendation), experiment tracking, and trading simulation \\
+    \textbf{Member 4} & MLOps \& Full-Stack Engineer & REST API, web dashboard, pipeline orchestration, Docker, and CI/CD automation \\
+    \bottomrule
+  \end{tabularx}
+
+  \vfill
+  \calloutbox{warnborder}{warnbg}{%
+    \small\textbf{Academic Disclaimer:} AlphaFlow is an academic machine learning engineering and MLOps project, \textbf{not financial advice}. Equity markets exhibit near-random-walk behavior; historical and backtested results do not guarantee future performance.
+  }
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% SECTION 1: TEAM CONTRIBUTIONS
+% ==============================================================================
+\section{Team Roles \& Individual Contributions}
+
+To avoid file overlap and ensure clear accountability across the end-to-end MLOps lifecycle, the codebase is partitioned into four non-overlapping engineering roles. Table~\ref{tab:team-contributions} maps each team member to their owned modules, deliverables, and verification artifacts.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}p{1.6cm}p{3.4cm}Xp{4.2cm}@{}}
+    \toprule
+    \textbf{Member} & \textbf{Role} & \textbf{Core Responsibility} & \textbf{Owned Modules \& Artifacts} \\
+    \midrule
+    \textbf{Member 1} & Data \& Feature Engineer &
+      Live PSX ingestion (\texttt{PSXDataReader}, \texttt{psxdata}), historical KSE-100 CSV schema repair \& merge, OHLCV invariant validation, corporate-action detection, EDA, and strictly causal feature engineering with 5-day embargo splits. &
+      \texttt{src/ingestion/*}, \texttt{src/features/engineering.py}, \texttt{notebooks/01\_eda\_kse100.ipynb}, \texttt{tests/test\_ingestion.py}, \texttt{docs/DATA\_QUALITY\_REPORT.md} \\
+    \textbf{Member 2} & Predictive ML Engineer &
+      Supervised forecasting models (KSE-100 Time Series ANN vs.\ Naive, 5-day Direction Classification RF vs.\ DT, 5-day Return \& Volatility Regression RF vs.\ DT/Naive) and versioned model artifact registry. &
+      \texttt{src/models/timeseries.py}, \texttt{classification.py}, \texttt{regression.py}, \texttt{registry.py}, \texttt{train\_all.py} \\
+    \textbf{Member 3} & Analytics \& Backtesting Engineer &
+      Unsupervised \& pattern models (K-Means stock segments \& market regimes, PCA factor decomposition, FP-Growth association rules, leak-free Hybrid Cosine recommender), experiment logging, and walk-forward weekly cross-sectional backtesting. &
+      \texttt{src/models/clustering.py}, \texttt{pca\_reduction.py}, \texttt{association.py}, \texttt{recommendation.py}, \texttt{src/evaluation/*}, \texttt{src/backtest/engine.py}, \texttt{docs/experiments.md} \\
+    \textbf{Member 4} & MLOps \& Full-Stack Engineer &
+      17-endpoint FastAPI REST service, zero-CDN live PSX Investment Advisor dashboard, Evidently automated ML quality gates, Prefect 6-task orchestration with Discord alerts, multi-stage Docker/Compose stack, and GitHub Actions CI/CD. &
+      \texttt{src/api/*}, \texttt{flows/*}, \texttt{tests/test\_api.py}, \texttt{tests/test\_flows.py}, \texttt{tests/test\_ml\_checks.py}, \texttt{Dockerfile}, \texttt{docker-compose.yml}, \texttt{.github/workflows/*}, \texttt{run\_demo.sh} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Team role partitioning and module ownership across the AlphaFlow repository.}
+  \label{tab:team-contributions}
+\end{table}
+
+% ==============================================================================
+% SECTION 2: INTRODUCTION & PROBLEM STATEMENT
+% ==============================================================================
+\section{Introduction \& Problem Statement}
+
+\subsection{Selected Domain: Economics \& Finance}
+AlphaFlow targets the \textbf{Economics \& Finance} domain, specifically modeling equities on the \textbf{Pakistan Stock Exchange (PSX)} through the benchmark \textbf{KSE-100 index} and its 100 constituent companies. Emerging equity markets generate noisy, non-stationary financial time series characterized by fat-tailed return distributions, volatility clustering, unadjusted corporate actions (stock splits and bonus shares), wide liquidity disparities across constituents, and shifting macroeconomic regimes.
+
+\subsection{Problem Statement}
+Most academic stock-market machine learning projects suffer from two systemic gaps:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Methodological Leakage \& Disconnected Models:} Static notebooks often train a single classifier or regressor with random train/test splits, ignoring overlapping multi-day targets, unadjusted stock splits, transaction costs, and survivorship bias.
+  \item \textbf{Absence of Production MLOps Engineering:} Exploratory scripts lack automated data validation, model versioning, drift/integrity testing, fault-tolerant workflow orchestration, containerization, and gated CI/CD pipelines.
+\end{enumerate}
+
+\textbf{AlphaFlow} resolves both gaps by unifying \textbf{all seven required machine learning task families} into a single, strictly causal, CPU-efficient MLOps platform:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Time Series Forecasting} — Next-day and multi-step KSE-100 index \& equity return forecasting (\texttt{ANN MLPRegressor} vs.\ \texttt{NaivePersistence}).
+  \item \textbf{Classification} — Next-5-trading-day stock direction (\texttt{RandomForestClassifier} vs.\ \texttt{DecisionTreeClassifier}).
+  \item \textbf{Regression} — Next-5-trading-day return and annualized volatility estimation (\texttt{RandomForestRegressor} vs.\ \texttt{DecisionTreeRegressor} and \texttt{NaiveMeanBaseline}).
+  \item \textbf{Clustering} — Unsupervised stock risk/return segmentation and KSE-100 market volatility regimes (\texttt{K-Means}).
+  \item \textbf{Dimensionality Reduction} — Orthogonal factor decomposition of cross-sectional stock returns (\texttt{PCA}).
+  \item \textbf{Association Rules} — Mining daily market and sector co-movement patterns (\texttt{FP-Growth}).
+  \item \textbf{Recommendation System} — Leak-free hybrid similar-stock finder and risk-profile portfolio advisor (\texttt{HybridCorrFeatureSim}).
+\end{enumerate}
+
+All components are validated via a \textbf{5-trading-day chronological embargo split}, evaluated with a \textbf{walk-forward weekly backtest} against passive and rule-based benchmarks, served through a \textbf{17-endpoint FastAPI service and offline-capable live dashboard}, gated by \textbf{Evidently} automated ML tests, orchestrated via \textbf{Prefect}, containerized with \textbf{Docker \& Docker Compose}, and verified continuously via \textbf{GitHub Actions}.
+
+% ==============================================================================
+% SECTION 3: DATA INGESTION, QUALITY & FEATURE ENGINEERING
+% ==============================================================================
+\section{Data Ingestion, Quality Validation \& Feature Engineering}
+\textit{Primary Owner: Member 1 (Data \& Feature Engineer).}
+
+\subsection{Multi-Source Ingestion \& Fallback Architecture}
+AlphaFlow combines an archival KSE-100 index file (\texttt{data/raw/KSE100 200802023.csv}) with live PSX market feeds through a pluggable \texttt{DataSource} abstraction (\texttt{src/ingestion/datasource.py}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{\texttt{PSXDataReaderSource} (Primary):} Wraps \texttt{src/ingestion/psx\_reader.py} (adapted from \texttt{psx-data-reader} with PSX Data Portal \texttt{X-Req-Id} support) to fetch live OHLCV history, official sector classifications, and index constituents from \texttt{https://dps.psx.com.pk}, backed by 12-hour Parquet disk caching (\texttt{data/cache/}) and retries.
+  \item \textbf{\texttt{PSXDataSource} (Secondary Fallback):} Wraps \texttt{psxdata==1.2.0} with polite 0.5\,s rate limiting and exponential backoff across 4 worker threads (100/100 KSE-100 constituents fetched with 0 failures).
+  \item \textbf{\texttt{CachedOnlyDataSource} \& \texttt{FallbackChainDataSource}:} Enables strictly offline execution from cached Parquet files or automatic fallback resolution, while \texttt{data/sample/} stores a frozen 10-bellwether, 3-year dataset for deterministic CI and offline unit tests.
+\end{itemize}
+
+\subsection{Data Quality Findings \& Automated Repair}
+Inspecting raw PSX sources revealed major real-world anomalies that would silently corrupt naive ML pipelines:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Mid-File CSV Schema Shift (Row 252):} Rows 0--251 followed modern Investing.com column ordering (\texttt{Price=Close}), whereas rows 252--3472 used a shifted legacy schema (\texttt{Price=Open}, \texttt{Open=High}, \texttt{High=Low}, \texttt{Low=Close}, \texttt{Change \%=Volume}). \texttt{src/ingestion/historical\_csv.py} detects both schemas automatically via \texttt{\%} markers and normalizes them into canonical OHLCV.
+  \item \textbf{One-Year Historical Gap (2021--2022):} Blending the historical CSV with official live PSX \texttt{KSE100} data via \texttt{merge\_index\_history()} closed the missing year and yielded a continuous \textbf{18.8-year} index series (\texttt{2008-02-22} to \texttt{2026-12-16}, 4,665 trading days).
+  \item \textbf{Invalid Prices \& OHLC Envelope Violations:} Automated validation (\texttt{src/ingestion/validation.py}) removed \textbf{2,583} non-positive stock price rows and deterministically repaired \textbf{888} stock rows and \textbf{21} index rows where $\text{high} < \max(O,C,L)$ or $\text{low} > \min(O,C,H)$ (tagged via \texttt{is\_ohlc\_repaired=True}).
+  \item \textbf{Unadjusted Corporate Actions:} Since PSX daily price limits cap normal moves at $\pm 10\%$, single-day jumps exceeding $35\%$ on stocks with $\text{prev\_close} \ge \text{PKR } 5$ flag unadjusted splits/bonuses (e.g., 10:1 splits in \texttt{AHCL}, \texttt{SRVI}; 5:1 splits in \texttt{LUCK}, \texttt{SYS}, \texttt{KOHC}; 800\% bonus in \texttt{MARI}). Any feature window or 5-day label crossing a flagged jump is excluded from ML training and backtesting.
+  \item \textbf{Liquidity Filtering:} Requiring $\ge 500$ trading days and $\ge 50{,}000$ mean daily share volume in full mode filters thinly traded illiquid stocks (e.g., \texttt{UPFL}, \texttt{NESTLE}), leaving \textbf{77 / 100} liquid constituents and \textbf{207,259} clean causal feature rows.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    \textbf{Validation Metric (Full Ingestion, 2026-12-16)} & \textbf{KSE-100 Index} & \textbf{KSE-100 Constituents} \\
+    \midrule
+    Raw rows ingested & 4,665 & 271,131 \\
+    Clean validated rows output & 4,665 & 268,548 \\
+    Unique symbols (0 failed) & 1 (\texttt{KSE100}) & 100 \\
+    Date coverage & 2008-02-22 to 2026-12-16 & 2015-01-01 to 2026-12-16 \\
+    Non-positive price rows removed & 0 & 2,583 \\
+    OHLC invariant violations repaired & 21 & 888 \\
+    Corporate actions / extreme jumps flagged & 4 & 26 (31 jumps) \\
+    Liquid ML universe ($\ge 500$ days, $\ge 50\text{k}$ vol) & 1 index & 77 / 100 stocks \\
+    \bottomrule
+  \end{tabular}
+  \caption{Post-ingestion OHLCV validation summary from \texttt{data/processed/ingestion\_metadata.json}.}
+  \label{tab:data-validation}
+\end{table}
+
+\subsection{Strictly Causal Feature Engineering \& EDA}
+Using \texttt{src/features/engineering.py}, each trading day $t$ is represented using \textbf{26 causal stock features} (lagged returns, rolling volatility, moving-average ratios, RSI-14, intraday range, volume z-scores, and market-relative beta/excess returns) and \textbf{14 causal index features}, computed strictly from data $\le t$. Chronological splitting enforces a \textbf{5-trading-day embargo gap} between train, validation, and test sets so 5-day forward labels never overlap across boundaries. Figure~\ref{fig:eda} illustrates the long-term KSE-100 history, fat-tailed return distribution, and sector composition.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_kse100_history.png}
+    \caption{KSE-100 index level \& 20d volatility}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_return_distribution.png}
+    \caption{Daily return distribution (fat tails)}
+  \end{subfigure}
+  \vspace{0.3cm}
+  \begin{subfigure}[b]{0.65\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_sector_breakdown.png}
+    \caption{Top 12 sectors across KSE-100 constituents}
+  \end{subfigure}
+  \caption{Exploratory Data Analysis (EDA) visuals generated from \texttt{notebooks/01\_eda\_kse100.ipynb}.}
+  \label{fig:eda}
+\end{figure}
+
+% ==============================================================================
+% SECTION 4: ML EXPERIMENTS & COMPARISON
+% ==============================================================================
+\section{ML Experiments, Baseline Comparison \& Backtesting}
+\textit{Primary Owners: Member 2 (Supervised ML \& Registry) and Member 3 (Unsupervised ML, Experiment Tracking \& Backtesting).}
+
+\subsection{Multi-Task Baseline vs.\ Improved Results}
+All seven required ML task families are implemented in pure CPU scikit-learn / mlxtend and logged deterministically to \texttt{experiments/results.csv} and \texttt{docs/experiments.md}. Table~\ref{tab:ml-comparison} summarizes the full-mode baseline-vs-improved evaluation across all 77 liquid KSE-100 stocks and 4,665 index days.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}lllp{2.4cm}rrr@{}}
+    \toprule
+    \textbf{Task Family} & \textbf{Baseline} & \textbf{Improved / Main} & \textbf{Metric} & \textbf{Train} & \textbf{Val} & \textbf{Test / Eval} \\
+    \midrule
+    Time Series (KSE-100) & \texttt{NaivePersistence} & — & \texttt{rmse\_return} & — & 0.0102 & \textbf{0.0144} \\
+    Time Series (KSE-100) & — & \texttt{ANN\_MLPRegressor} & \texttt{rmse\_return} & 0.0129 & \textbf{0.0101} & 0.0148 \\
+    Classification (5d Dir) & \texttt{DecisionTreeClassifier} & — & \texttt{roc\_auc} & 0.6062 & 0.5102 & 0.5371 \\
+    Classification (5d Dir) & — & \texttt{RandomForestClassifier} & \texttt{roc\_auc} & 0.6712 & \textbf{0.5421} & 0.5175 \\
+    Regression (5d Return) & \texttt{NaiveMeanBaseline} & — & \texttt{rmse} & 0.0575 & 0.0679 & 0.0584 \\
+    Regression (5d Return) & \texttt{DecisionTreeRegressor} & — & \texttt{rmse} & 0.0558 & 0.0691 & 0.0594 \\
+    Regression (5d Return) & — & \texttt{RandomForestRegressor} & \texttt{rmse} & 0.0548 & \textbf{0.0675} & \textbf{0.0583} \\
+    Regression (5d Vol) & \texttt{NaiveMeanBaseline} & — & \texttt{rmse} & 0.2055 & 0.2404 & 0.2506 \\
+    Regression (5d Vol) & \texttt{DecisionTreeRegressor} & — & \texttt{rmse} & 0.1762 & 0.2184 & 0.2210 \\
+    Regression (5d Vol) & — & \texttt{RandomForestRegressor} & \texttt{rmse} & 0.1713 & \textbf{0.2141} & \textbf{0.2152} \\
+    Clustering (Stocks) & \texttt{KMeans(k=2)} & \texttt{KMeans(k=4)} & \texttt{silhouette} & — & — & 0.2335 $\rightarrow$ \textbf{0.2636} \\
+    Clustering (Regimes) & — & \texttt{KMeans(k=3)} & \texttt{silhouette} & — & — & \textbf{0.4429} \\
+    Dim.\ Reduction (PCA) & \texttt{PCA(n=2)} & \texttt{PCA(n=10)} & \texttt{explained\_var} & — & — & 0.3495 $\rightarrow$ \textbf{0.4935} \\
+    Association Rules & — & \texttt{FP-Growth} & \texttt{runtime\_ms} & — & — & \textbf{12.93\,ms} \\
+    Recommendation & \texttt{FeatureCosineOnly} & \texttt{HybridCorrFeatureSim} & \texttt{same\_sec\_prec@5} & — & — & 0.0987 $\rightarrow$ \textbf{0.1974} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Full-mode ML experiments comparing baselines against improved models (\texttt{docs/experiments.md}).}
+  \label{tab:ml-comparison}
+\end{table}
+
+\subsection{Regression Out-of-Sample $R^2$ Analysis}
+Table~\ref{tab:reg-r2} contrasts next-5-day return regression against next-5-day annualized volatility regression. While raw price returns exhibit near-zero predictability ($R^2 \approx -0.0015$), volatility clusters persistently, allowing \texttt{RandomForestRegressor} to achieve an out-of-sample $R^2 = 0.2542$ and cut test RMSE from $0.2506$ (\texttt{NaiveMeanBaseline}) to $0.2152$.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    \textbf{Target} & \textbf{Model} & \textbf{Test RMSE} & \textbf{Test MAE} & \textbf{Out-of-Sample $R^2$} \\
+    \midrule
+    Next-5d Return & \texttt{NaiveMeanBaseline} & 0.058384 & 0.039883 & $-0.0035$ \\
+    Next-5d Return & \texttt{DecisionTreeRegressor} & 0.059420 & 0.041060 & $-0.0394$ \\
+    Next-5d Return & \texttt{RandomForestRegressor} & \textbf{0.058327} & 0.039994 & \textbf{$-0.0015$} \\
+    \midrule
+    Next-5d Volatility & \texttt{NaiveMeanBaseline} & 0.250647 & 0.185181 & $-0.0119$ \\
+    Next-5d Volatility & \texttt{DecisionTreeRegressor} & 0.221022 & 0.163671 & $0.2131$ \\
+    Next-5d Volatility & \texttt{RandomForestRegressor} & \textbf{0.215172} & \textbf{0.159392} & \textbf{0.2542} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Out-of-sample regression comparison confirming strong volatility predictability vs.\ noisy returns.}
+  \label{tab:reg-r2}
+\end{table}
+
+\subsection{Walk-Forward Weekly Backtest \& Honest Benchmarks}
+We evaluate the pooled ranker across \textbf{86 weekly rebalances} (\texttt{2025-03-20} to \texttt{2026-12-07}) selecting the Top-10 predicted liquid stocks with \textbf{25\,bps} round-trip transaction costs:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{AlphaFlow Top-10 Gross vs.\ Net:} Gross total return reaches \textbf{66.08\%} (Sharpe $0.94$, Max DD $-28.74\%$), but \textbf{62.09\%} average weekly turnover reduces net return to \textbf{27.24\%} (Sharpe $0.41$, Max DD $-30.61\%$).
+  \item \textbf{Statistical Ranking Skill:} Weekly Spearman Information Coefficient averages $-0.0200$ ($t\text{-stat} = -1.10$, $n = 86$ weeks), indicating no statistically significant weekly ranking edge.
+  \item \textbf{Monte Carlo \& Simple Rule Benchmarks (Table~\ref{tab:backtest-benchmarks}):} Although the strategy beats 500-trial random Top-10 portfolios (99.2nd percentile on net return) and turnover-matched random portfolios (95.0th percentile), it trails passive \textbf{KSE-100 Buy \& Hold} (\textbf{43.30\%}, Sharpe \textbf{1.02}) and \textbf{Equal-Weight All Liquid} (\textbf{31.70\%}, Sharpe \textbf{0.65}).
+  \item \textbf{Sensitivity Analysis:} Across a 36-cell grid ($\text{cost} \in \{0, 25, 50, 100\}\,\text{bps} \times \text{rebalance} \in \{1, 2, 4\}\,\text{wks} \times N \in \{5, 10, 20\}$), biweekly Top-5 rebalancing at 25\,bps achieves 83.29\% net return (Sharpe $0.99$) by cutting turnover to 40.47\%, whereas weekly switching at 100\,bps turns deeply negative ($-43.09\%$ for Top-10).
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Strategy (25\,bps Costs, 86 Weeks)} & \textbf{Net Return} & \textbf{Sharpe} & \textbf{Max DD} & \textbf{Avg Turnover} \\
+    \midrule
+    \textbf{AlphaFlow Top-10 Model (Net)} & 27.24\% & 0.41 & $-30.61\%$ & 62.09\% \\
+    KSE-100 Buy \& Hold (Price-Only) & \textbf{43.30\%} & \textbf{1.02} & \textbf{$-20.75\%$} & 0.00\% \\
+    Equal-Weight All Liquid Stocks & 31.70\% & 0.65 & $-26.36\%$ & 1.38\% \\
+    Top-10 Trailing 12m Momentum & $-9.72\%$ & $-0.19$ & $-34.48\%$ & 12.44\% \\
+    Top-10 Lowest 20d Volatility & 4.00\% & 0.13 & $-27.21\%$ & 31.74\% \\
+    Random Top-10 (500 Monte Carlo Trials) & $-8.46\%$ & $-0.18$ & — & $\sim 87.0\%$ \\
+    Turnover-Matched Random (500 Trials) & 3.54\% & 0.06 & — & 55.55\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{Walk-forward backtest comparison against passive, rule-based, and Monte Carlo benchmarks.}
+  \label{tab:backtest-benchmarks}
+\end{table}
+
+\subsection{Recommender Leakage Verification \& Model Visualizations}
+We verified that \texttt{sector\_name} is \textbf{never} passed into either the \texttt{FeatureCosineOnly} baseline (annualized return, volatility, Sharpe proxy, log volume) or \texttt{HybridCorrFeatureSim} ($0.65 \times \text{return correlation} + 0.35 \times \text{feature cosine}$). Consequently, doubling \texttt{same\_sector\_precision@5} from $0.0987$ to $0.1974$ is a leak-free empirical improvement. Figures~\ref{fig:sup-plots} and~\ref{fig:unsup-plots} display the generated diagnostic plots across all seven ML tasks and the backtest equity curve.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{ts_kse100_forecast.png}
+    \caption{KSE-100 Time Series (Naive vs.\ ANN)}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{classification_comparison.png}
+    \caption{5d Direction (Decision Tree vs.\ RF)}
+  \end{subfigure}
+  \vspace{0.25cm}
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{regression_comparison.png}
+    \caption{5d Return \& Volatility Regression RMSE}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{backtest_equity_curve.png}
+    \caption{Walk-Forward Equity Curve vs.\ KSE-100}
+  \end{subfigure}
+  \caption{Supervised model comparisons and walk-forward backtest equity curve (\texttt{docs/figures/}).}
+  \label{fig:sup-plots}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{clustering_stock_segments.png}
+    \caption{K-Means Stock Risk/Return Segments}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{clustering_market_regimes.png}
+    \caption{KSE-100 Market Volatility Regimes ($k=3$)}
+  \end{subfigure}
+  \vspace{0.25cm}
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{pca_stock_factors.png}
+    \caption{PCA Explained Variance \& Factor Map}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{association_rules_comparison.png}
+    \caption{FP-Growth Top Lift Co-Movement Rules}
+  \end{subfigure}
+  \caption{Unsupervised clustering, PCA factor analysis, and FP-Growth association rule visualizations.}
+  \label{fig:unsup-plots}
+\end{figure}
+
+% ==============================================================================
+% SECTION 5: SYSTEM ARCHITECTURE
+% ==============================================================================
+\section{System Architecture \& FastAPI Serving Layer}
+\textit{Primary Owner: Member 4 (MLOps \& Full-Stack Engineer), integrating Members 1--3.}
+
+AlphaFlow exposes all seven ML capabilities through a structured \textbf{17-endpoint FastAPI application} (\texttt{src/api/main.py}) paired with a \textbf{zero-CDN offline web dashboard} (\texttt{src/api/static/}). Models are resolved lazily and safely via \texttt{models/<task>/latest.json} pointers; missing artifacts trigger a clean \texttt{HTTP 503} response rather than server crashes, and every payload includes an academic disclaimer.
+
+Key serving capabilities include:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{JSON, Numeric Feature \& CSV Batch Inference:} \texttt{POST /predict/direction} (by ticker or raw numeric feature dictionary), \texttt{POST /predict/return}, and \texttt{POST /predict/direction/batch} (CSV file upload).
+  \item \textbf{Live Investment Advisor \& Dynamic PSX Lookup:} \texttt{POST /invest/plan} scores liquid PSX stocks by risk profile (\textit{conservative}, \textit{moderate}, \textit{aggressive}) and PKR budget to surface \textit{Where to Invest} and \textit{Where NOT to Invest}; \texttt{GET /company/\{symbol\}} fetches any PSX ticker on demand via \texttt{PSXDataReader}; \texttt{POST /market/refresh} refreshes today's top active KSE-100 tickers.
+  \item \textbf{Analytics \& Diagnostics:} \texttt{GET /forecast/\{symbol\}}, \texttt{GET /segments/\{symbol\}}, \texttt{GET /similar-stocks/\{symbol\}}, \texttt{POST /recommend}, \texttt{GET /rules}, \texttt{GET /signals/top}, \texttt{GET /backtest/summary}, \texttt{GET /data/status}, and \texttt{GET /health}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.8cm and 0.9cm, scale=0.88, transform shape]
+    % Row 1: Sources
+    \node[boxnode, text width=3.6cm] (csv) {\textbf{Historical KSE-100 CSV}\\(2008--2023)};
+    \node[boxnode, text width=4.2cm, right=1.8cm of csv] (psx) {\textbf{Live PSX Data Portal}\\(\texttt{PSXDataReader} + \texttt{psxdata} + Cache)};
+
+    % Row 2: Data Layer
+    \node[boxnode, text width=2.8cm, below=0.9cm of csv] (ing) {\textbf{Ingestion \& Merge}\\\texttt{pipeline.py}};
+    \node[boxnode, text width=3.0cm, right=0.6cm of ing] (val) {\textbf{OHLCV Validation}\\\texttt{validation.py}};
+    \node[boxnode, text width=3.4cm, right=0.6cm of val] (feat) {\textbf{Causal Features}\\\texttt{26 Stock / 14 Index}\\5-Day Embargo};
+
+    % Row 3: ML & Backtest Layer
+    \node[accentnode, text width=3.4cm, below=1.0cm of ing, xshift=0.6cm] (sup) {\textbf{Supervised ML (M2)}\\TS ANN $\cdot$ Clf RF $\cdot$ Reg RF};
+    \node[accentnode, text width=3.6cm, right=0.6cm of sup] (unsup) {\textbf{Unsupervised ML (M3)}\\K-Means $\cdot$ PCA $\cdot$ FP $\cdot$ Rec};
+    \node[boxnode, text width=2.8cm, right=0.6cm of unsup] (bt) {\textbf{Walk-Forward}\\Backtester (M3)};
+
+    % Row 4: Registry & Quality
+    \node[boxnode, text width=3.2cm, below=0.9cm of sup] (reg) {\textbf{Model Registry}\\\texttt{models/<task>/latest.json}};
+    \node[warnnode, text width=3.4cm, right=0.7cm of reg] (evid) {\textbf{Evidently ML Gates}\\Integrity $\cdot$ Drift $\cdot$ Floors};
+    \node[boxnode, text width=3.2cm, right=0.7cm of evid] (pref) {\textbf{Prefect Orchestrator}\\\texttt{alphaflow\_pipeline.py}};
+
+    % Row 5: Serving
+    \node[accentnode, text width=4.0cm, below=0.9cm of reg, xshift=1.2cm] (api) {\textbf{FastAPI Service (17 Endpoints)}\\\texttt{src/api/main.py} + \texttt{/health}};
+    \node[accentnode, text width=4.2cm, right=1.0cm of api] (ui) {\textbf{Live PSX Advisor Dashboard}\\\texttt{GET /} (Zero-CDN Offline UI)};
+    \node[boxnode, text width=2.5cm, right=0.7cm of pref] (disc) {\textbf{Discord Alerts}\\Webhook};
+
+    % Arrows
+    \draw[arrow] (csv) -- (ing);
+    \draw[arrow] (psx.south) |- ($(ing.north)!0.5!(psx.south)$) -| (ing.north);
+    \draw[arrow] (ing) -- (val);
+    \draw[arrow] (val) -- (feat);
+    \draw[arrow] (feat.south) -- ++(0,-0.35) -| (sup.north);
+    \draw[arrow] (feat.south) -- ++(0,-0.35) -| (unsup.north);
+    \draw[arrow] (sup) -- (bt);
+    \draw[arrow] (sup) -- (reg);
+    \draw[arrow] (unsup) -- (reg);
+    \draw[arrow] (feat.east) -| ($(bt.east)+(0.5,0)$) |- (evid.east);
+    \draw[arrow] (sup.south) |- (evid.west);
+    \draw[arrow] (reg) -- (api);
+    \draw[arrow] (api) -- (ui);
+    \draw[dasharrow] (pref) -- (evid);
+    \draw[dasharrow] (pref) -- (disc);
+  \end{tikzpicture}
+  \caption{AlphaFlow End-to-End System Architecture across Data, ML, Quality, Orchestration, and Serving.}
+  \label{fig:sys-arch}
+\end{figure}
+
+% ==============================================================================
+% SECTION 6: CONTAINERIZATION WORKFLOW
+% ==============================================================================
+\section{Containerization Workflow (Docker \& Docker Compose)}
+\textit{Primary Owner: Member 4 (MLOps \& Full-Stack Engineer).}
+
+AlphaFlow packages its serving layer in a \textbf{multi-stage slim \texttt{Dockerfile}} built on \texttt{python:3.11-slim}:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Stage 1 (\texttt{builder}):} Installs \texttt{build-essential} and compiles pinned CPU-only dependencies from \texttt{requirements.txt} into \texttt{/install}, keeping compiler toolchains out of the final image.
+  \item \textbf{Stage 2 (\texttt{runtime}):} Copies \texttt{/install}, source modules, \texttt{flows/}, and frozen \texttt{data/sample/}; pre-trains sample artifacts via \texttt{python -m src.models.train\_all --mode sample} for instant startup; switches to a non-root \texttt{alphaflow} system user; and defines a native Python \texttt{HEALTHCHECK} polling \texttt{http://127.0.0.1:8000/health}.
+  \item \textbf{Full MLOps Compose Stack (\texttt{docker-compose.yml}):} Orchestrates three networked services: \texttt{postgres:16-alpine} (Prefect metadata database with \texttt{pg\_isready} healthcheck), \texttt{prefect-server} (port \texttt{4200}), and \texttt{alphaflow-api} (port \texttt{8000}, persisting \texttt{alphaflow\_models} volume).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.8cm and 0.9cm, scale=0.88, transform shape]
+    \node[boxnode, text width=2.8cm] (src) {\textbf{Source \& Sample}\\\texttt{src/}, \texttt{flows/}\\\texttt{data/sample/}};
+    \node[boxnode, text width=3.1cm, right=0.8cm of src] (bld) {\textbf{Stage 1: Builder}\\\texttt{python:3.11-slim}\\\texttt{pip --prefix=/install}};
+    \node[accentnode, text width=3.3cm, right=0.8cm of bld] (run) {\textbf{Stage 2: Runtime}\\Non-root \texttt{alphaflow}\\Pre-trained \texttt{models/}};
+    \node[boxnode, text width=2.6cm, right=0.8cm of run] (hc) {\textbf{HEALTHCHECK}\\\texttt{GET /health}\\HTTP 200 OK};
+
+    \node[boxnode, text width=2.9cm, below=1.2cm of bld] (pg) {\textbf{postgres:16-alpine}\\Prefect Backend DB\\\texttt{pg\_isready} Healthy};
+    \node[boxnode, text width=3.1cm, right=0.9cm of pg] (psrv) {\textbf{prefect-server}\\Port \texttt{4200}\\Orchestration UI};
+    \node[accentnode, text width=3.1cm, right=0.9cm of psrv] (apisc) {\textbf{alphaflow-api}\\Port \texttt{8000}\\API + Advisor UI};
+
+    \begin{scope}[on background layer]
+      \node[groupbox, fit=(pg)(psrv)(apisc), label={[font=\footnotesize\bfseries,color=navy]below:\texttt{docker-compose.yml} Multi-Container Stack}] (comp) {};
+    \end{scope}
+
+    \draw[arrow] (src) -- (bld);
+    \draw[arrow] (bld) -- (run);
+    \draw[arrow] (run) -- (hc);
+    \draw[arrow] (pg) -- (psrv);
+    \draw[arrow] (psrv) -- (apisc);
+    \draw[dasharrow] (run.south) |- ($(apisc.north)+(0,0.25)$) -- (apisc.north);
+  \end{tikzpicture}
+  \caption{Multi-stage slim Docker build pipeline and 3-service Docker Compose architecture.}
+  \label{fig:docker-flow}
+\end{figure}
+
+% ==============================================================================
+% SECTION 7: CI/CD PIPELINE & AUTOMATED ML TESTING
+% ==============================================================================
+\section{Automated ML Testing (Evidently) \& GitHub Actions CI/CD}
+\textit{Primary Owner: Member 4 (MLOps \& Full-Stack Engineer).}
+
+\subsection{Automated ML Quality Gates (\texttt{tests/test\_ml\_checks.py})}
+AlphaFlow uses \textbf{Evidently} (\texttt{evidently==0.7.23}) as the DeepChecks-equivalent automated ML testing framework across three mandatory gates:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Data Integrity Gate:} Verifies OHLCV invariants, zero \texttt{NaN} or infinite values in the 26-column feature matrix, and runs \texttt{DataSummaryPreset()} asserting zero missing values.
+  \item \textbf{Feature Drift Gate:} Runs \texttt{DataDriftPreset()} comparing chronological \texttt{train} vs.\ \texttt{test} windows across key return, volatility, RSI, range, and volume z-score features to monitor regime shifts.
+  \item \textbf{Performance Threshold Gate:} Executes end-to-end sample training and enforces metric floors/ceilings before any model promotion or container push is permitted.
+\end{enumerate}
+
+\subsection{GitHub Actions Workflows (\texttt{.github/workflows/})}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{\texttt{ci.yml} (Continuous Integration):} Triggered on every push/PR to \texttt{main}. Runs \texttt{ruff check src tests flows}, offline ingestion/model/API/Prefect unit tests, and \texttt{pytest -v tests/test\_ml\_checks.py}. Non-zero exits block merging.
+  \item \textbf{\texttt{train.yml} (Model Training Trigger):} Triggered manually (\texttt{workflow\_dispatch} with \texttt{sample} or \texttt{full}) or on a weekday schedule (\texttt{30 12 * * 1-5} UTC = 17:30 PKT after PSX close). Runs the Prefect pipeline, verifies Evidently gates, and uploads \texttt{models/} and \texttt{experiments/results.csv} artifacts.
+  \item \textbf{\texttt{cd.yml} (Continuous Delivery):} Gated via \texttt{needs: quality-gate} (all 20 offline tests + Ruff). Builds the Docker image with Buildx, runs a live container smoke test checking \texttt{GET /health} (\texttt{"status":"ok"}) and \texttt{GET /} (\texttt{"AlphaFlow"}), and pushes \texttt{:latest} and \texttt{:<git-sha>} to GitHub Container Registry (GHCR).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.75cm and 0.8cm, scale=0.86, transform shape]
+    \node[boxnode, text width=2.6cm] (push) {\textbf{Git Push / PR}\\to \texttt{main}};
+    \node[boxnode, text width=3.1cm, right=0.7cm of push] (ci) {\textbf{\texttt{ci.yml}}\\Ruff Lint + Unit Tests\\(20 Offline Tests)};
+    \node[warnnode, text width=3.1cm, right=0.7cm of ci] (gate) {\textbf{Evidently ML Gates}\\Integrity $\cdot$ Drift\\Metric Thresholds};
+    \node[failnode, text width=2.4cm, below=0.85cm of gate] (blk) {\textbf{Block Merge}\\Non-Zero Exit};
+    \node[accentnode, text width=2.9cm, right=0.8cm of gate] (cd) {\textbf{\texttt{cd.yml}}\\Docker Buildx\\Container Smoke Test};
+    \node[accentnode, text width=2.6cm, below=0.85cm of cd] (ghcr) {\textbf{Push to GHCR}\\\texttt{:latest} \& \texttt{:<sha>}};
+
+    \node[boxnode, text width=2.9cm, below=0.85cm of push] (sched) {\textbf{\texttt{train.yml}}\\Weekday 17:30 PKT\\or Manual Dispatch};
+    \node[boxnode, text width=3.1cm, right=0.7cm of sched] (pf) {\textbf{Prefect Training}\\+ Evidently Gate\\Upload Artifacts};
+
+    \draw[arrow] (push) -- (ci);
+    \draw[arrow] (ci) -- (gate);
+    \draw[arrow] (gate) -- node[right,font=\scriptsize]{Fail} (blk);
+    \draw[arrow] (gate) -- node[above,font=\scriptsize]{Pass} (cd);
+    \draw[arrow] (cd) -- node[right,font=\scriptsize]{OK} (ghcr);
+    \draw[arrow] (sched) -- (pf);
+  \end{tikzpicture}
+  \caption{Gated GitHub Actions CI/CD and scheduled training pipeline.}
+  \label{fig:cicd-flow}
+\end{figure}
+
+% ==============================================================================
+% SECTION 8: PREFECT ORCHESTRATION
+% ==============================================================================
+\section{Prefect Workflow Orchestration}
+\textit{Primary Owner: Member 4 (MLOps \& Full-Stack Engineer).}
+
+The end-to-end training and gating pipeline is orchestrated in \texttt{flows/alphaflow\_pipeline.py} using six discrete Prefect \texttt{@task} boundaries with exponential/fixed retry delays and Discord webhook notifications (\texttt{flows/notifications.py}):
+\begin{enumerate}[leftmargin=1.5em]
+  \item \texttt{ingest-market-data} (\texttt{retries=3, delay=10s}) — Live PSX download or offline sample selection.
+  \item \texttt{validate-market-data} (\texttt{retries=2, delay=5s}) — Enforces strict OHLCV invariants.
+  \item \texttt{build-causal-features} (\texttt{retries=2, delay=5s}) — Computes causal features and verifies zero NaNs/infinities and the 5-day embargo split.
+  \item \texttt{train-all-ml-models} (\texttt{retries=2, delay=10s}) — Trains all 7 ML tasks and runs the walk-forward backtest.
+  \item \texttt{evaluate-and-gate-models} (\texttt{retries=1, delay=5s}) — Runs Evidently \texttt{DataSummaryPreset}, \texttt{DataDriftPreset}, and metric sanity thresholds; raises on failure to abort promotion.
+  \item \texttt{promote-model-versions} — Verifies all 8 \texttt{models/<task>/latest.json} pointers and dispatches a Discord embed alert.
+\end{enumerate}
+
+The flow also supports recurring weekday serving (\texttt{--serve} cron \texttt{30 12 * * 1-5} UTC = 17:30 PKT).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.6cm and 0.45cm, scale=0.80, transform shape]
+    \node[boxnode, text width=2.2cm] (t1) {\textbf{1. Ingest}\\retries=3, 10s};
+    \node[boxnode, text width=2.2cm, right=0.45cm of t1] (t2) {\textbf{2. Validate}\\retries=2, 5s};
+    \node[boxnode, text width=2.3cm, right=0.45cm of t2] (t3) {\textbf{3. Features}\\retries=2, 5s};
+    \node[boxnode, text width=2.3cm, right=0.45cm of t3] (t4) {\textbf{4. Train ML}\\retries=2, 10s};
+    \node[warnnode, text width=2.5cm, right=0.45cm of t4] (t5) {\textbf{5. Gate}\\Evidently + Bounds};
+    \node[accentnode, text width=2.3cm, right=0.55cm of t5] (t6) {\textbf{6. Promote}\\\texttt{latest.json} $\times 8$};
+
+    \node[accentnode, text width=2.6cm, below=0.8cm of t6] (ok) {\textbf{Discord Alert}\\Success Embed};
+    \node[failnode, text width=2.8cm, below=0.8cm of t5] (fail) {\textbf{Discord Alert}\\Abort Promotion};
+
+    \draw[arrow] (t1) -- (t2);
+    \draw[arrow] (t2) -- (t3);
+    \draw[arrow] (t3) -- (t4);
+    \draw[arrow] (t4) -- (t5);
+    \draw[arrow] (t5) -- node[above,font=\scriptsize]{Pass} (t6);
+    \draw[arrow] (t6) -- (ok);
+    \draw[arrow] (t5) -- node[right,font=\scriptsize]{Fail} (fail);
+  \end{tikzpicture}
+  \caption{Six-task Prefect orchestration flow with fault-tolerant retries, Evidently gating, and Discord alerts.}
+  \label{fig:prefect-flow}
+\end{figure}
+
+% ==============================================================================
+% SECTION 9: COMPLETE METHODOLOGY FLOW DIAGRAM
+% ==============================================================================
+\section{Complete End-to-End Methodology}
+
+Figure~\ref{fig:methodology} synthesizes AlphaFlow's complete eight-stage engineering methodology from domain framing to continuous delivery.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=0.55cm and 0.8cm, scale=0.88, transform shape]
+    \node[boxnode, text width=5.6cm] (m1) {\textbf{1. Domain Selection:} Economics \& Finance (PSX KSE-100)};
+    \node[boxnode, text width=5.6cm, below=0.45cm of m1] (m2) {\textbf{2. Data Ingestion \& Repair:} Historical CSV + Live PSX API $\cdot$ Schema Fix $\cdot$ CA Exclusion};
+    \node[boxnode, text width=5.6cm, below=0.45cm of m2] (m3) {\textbf{3. Causal Feature Engine:} 26 Stock / 14 Index Features $\cdot$ Liquidity Filter (77/100) $\cdot$ 5d Embargo};
+    \node[accentnode, text width=5.6cm, below=0.45cm of m3] (m4) {\textbf{4. Multi-Task ML Training:} 7 Model Families (Baseline vs.\ Improved) $\cdot$ Versioned Registry};
+    \node[accentnode, text width=5.6cm, below=0.45cm of m4] (m5) {\textbf{5. Honest Backtesting:} Walk-Forward Weekly Top-10 (25\,bps) $\cdot$ Monte Carlo \& Rule Benchmarks};
+    \node[warnnode, text width=5.6cm, below=0.45cm of m5] (m6) {\textbf{6. Automated ML Testing:} Evidently Integrity, Feature Drift \& Metric Threshold Gates};
+    \node[accentnode, text width=5.6cm, below=0.45cm of m6] (m7) {\textbf{7. Serving \& Live UI:} FastAPI (17 Endpoints) + Offline Investment Advisor Dashboard};
+    \node[boxnode, text width=5.6cm, below=0.45cm of m7] (m8) {\textbf{8. MLOps Productionization:} Prefect Retries $\cdot$ Docker Compose $\cdot$ GitHub Actions to GHCR};
+
+    \draw[arrow] (m1) -- (m2);
+    \draw[arrow] (m2) -- (m3);
+    \draw[arrow] (m3) -- (m4);
+    \draw[arrow] (m4) -- (m5);
+    \draw[arrow] (m5) -- (m6);
+    \draw[arrow] (m6) -- (m7);
+    \draw[arrow] (m7) -- (m8);
+  \end{tikzpicture}
+  \caption{Complete eight-stage AlphaFlow ML engineering and MLOps methodology.}
+  \label{fig:methodology}
+\end{figure}
+
+% ==============================================================================
+% SECTION 10: OBSERVATIONS, LIMITATIONS & FUTURE WORK
+% ==============================================================================
+\section{Final Observations, Limitations \& Future Work}
+
+\subsection{Key Observations}
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Best-Performing Models \& Volatility Predictability:} Across supervised tasks, \texttt{RandomForestRegressor} on 5-day annualized volatility delivered the clearest predictive improvement (test RMSE $0.2152$, $R^2 = 0.2542$ vs.\ $0.2506$ \texttt{NaiveMeanBaseline}), confirming strong volatility clustering. Conversely, 5-day direction classification ($0.5175$ test ROC-AUC) and daily KSE-100 forecasting ($0.0148$ vs.\ $0.0144$ Naive RMSE) confirm weak-form market efficiency. In recommendation, \texttt{HybridCorrFeatureSim} doubled leak-free \texttt{same\_sector\_precision@5} ($0.1974$ vs.\ $0.0987$).
+  \item \textbf{Data Quality Hazards Discovered:} Automated checks prevented silent corruption from a mid-file CSV schema shift, a missing 2021--2022 year, 2,583 invalid non-positive stock rows, 888 OHLC envelope violations, and 26 unadjusted corporate split/bonus jumps.
+  \item \textbf{Overfitting \& Transaction-Cost Erosion:} Tree classifiers fit in-sample noise on direction labels (\texttt{RandomForestClassifier} train $0.6712 \rightarrow$ val $0.5421 \rightarrow$ test $0.5175$). In backtesting, 62.09\% weekly turnover at 25\,bps reduces 66.08\% gross return to 27.24\% net—beating 500-trial random portfolios (99.2nd percentile) yet trailing passive KSE-100 buy-and-hold (43.30\%).
+  \item \textbf{Deployment Speed via CI/CD:} Frozen \texttt{data/sample/} fixtures, pure-CPU dependencies, and Pip/Buildx caching execute Ruff linting, 20 unit/API/Prefect tests, and Evidently ML gates deterministically in 1--2 minutes and block GHCR image pushes if any gate fails.
+  \item \textbf{Reliability via Prefect Orchestration:} Separating ingestion, validation, feature generation, training, Evidently gating, and promotion into retried \texttt{@task}s isolates transient PSX API failures and prevents broken models from overwriting \texttt{latest.json}.
+\end{enumerate}
+
+\subsection{Limitations}
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Survivorship Bias:} Applying December 2026 KSE-100 membership historically back to 2015 omits delisted or demoted firms, inflating historical cross-sectional returns.
+  \item \textbf{Price-Only Returns (No Dividends):} Public PSX OHLCV feeds omit cash dividends, which form a substantial component of total return in Pakistani banking, fertilizer, and E\&P sectors.
+  \item \textbf{Single 16-Month Out-of-Sample Window:} Evaluating 86 weekly rebalances (\texttt{2025-03} to \texttt{2026-12}) captures one macro cycle and cannot establish multi-cycle alpha.
+  \item \textbf{Daily End-of-Day Granularity:} Relies exclusively on daily OHLCV bars without intraday order-book depth or fundamental corporate filings.
+\end{enumerate}
+
+\subsection{Future Work}
+\begin{itemize}[leftmargin=1.5em]
+  \item Integrate \textbf{macroeconomic and fundamental signals} (SBP policy rate, PKR/USD exchange rate, CPI inflation, dividend yield, and P/E valuation multiples).
+  \item Implement \textbf{rolling/expanding multi-window walk-forward retraining} across multiple bull and bear market regimes.
+  \item Add \textbf{Prometheus + Grafana} observability dashboards for API latency and live drift telemetry alongside Prefect UI.
+  \item Introduce \textbf{turnover-penalized portfolio optimization} (rank buffers or mean-variance penalties) to reduce weekly transaction-cost drag, consistent with our sensitivity finding that biweekly Top-5 rebalancing outperforms weekly Top-10 net of fees.
+\end{itemize}
+
+\end{document}
