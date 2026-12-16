@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlphaFlow — Simple Pakistan Stock Exchange (KSE-100) Guide</title>
-  <link rel="stylesheet" href="/static/styles.css?v=5" />
+  <title>AlphaFlow — Easy Pakistan Stock Market Guide</title>
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
 </head>
 <body>
   <div class="container">
@@ -14,89 +14,89 @@
         <div class="brand-icon">AF</div>
         <div>
           <h1>AlphaFlow</h1>
-          <p>Simple Pakistan Stock Exchange (KSE-100) Investing Guide</p>
+          <p>Easy Guide to Investing in Pakistan's Top Companies</p>
         </div>
       </div>
       <div class="market-badge" id="market-status-badge">
         <span class="live-dot"></span>
-        <span id="market-status-text">Loading live PSX data...</span>
+        <span id="market-status-text">Loading latest market prices...</span>
       </div>
     </header>
 
-    <!-- 10-Second Beginner Legend -->
+    <!-- 10-Second Plain-English Guide -->
     <section class="guide-strip">
       <div class="guide-pill">
-        <strong>Share Price (PKR):</strong> Cost to buy 1 share of a company on PSX today.
+        <strong>1 Share Price (PKR):</strong> How much it costs to buy 1 piece of a company today.
       </div>
       <div class="guide-pill">
-        <strong>Next-Week Outlook:</strong> Whether the price is expected to go up or dip over the next 5 trading days.
+        <strong>Next-Week Guess:</strong> Whether the price is expected to go up or go down next week.
       </div>
       <div class="guide-pill">
-        <strong>Price Stability:</strong> Shows if a stock moves calmly or jumps up and down quickly.
+        <strong>How Steady It Is:</strong> Whether a company's price stays calm or jumps around a lot.
       </div>
     </section>
 
-    <!-- HERO: Personalized Beginner Investment Advisor -->
+    <!-- HERO: Personalized Beginner Helper -->
     <section class="advisor-hero">
-      <h2>Where Should I Invest?</h2>
+      <h2>Where Should I Put My Money?</h2>
       <p class="hero-sub">
-        New to stocks? Just pick how much risk feels comfortable and (optionally) enter your budget in PKR. AlphaFlow suggests a balanced mix of real KSE-100 companies.
+        Never invested before? No problem. Pick how safe you want to play it and (if you want) type how much money in PKR you have. We'll suggest real Pakistani companies for you.
       </p>
 
       <div class="advisor-controls">
         <div class="advisor-field">
-          <label for="adv-style">How comfortable are you with ups &amp; downs?</label>
+          <label for="adv-style">How safe do you want to play it?</label>
           <select id="adv-style">
-            <option value="conservative">Play It Safe (Calmer, steadier companies)</option>
-            <option value="moderate" selected>Balanced (Mix of safety &amp; growth)</option>
-            <option value="aggressive">Go for Growth (Bigger ups &amp; downs)</option>
+            <option value="conservative">Very Safe (Calmer, steadier companies)</option>
+            <option value="moderate" selected>Balanced (Good mix of safety &amp; growth)</option>
+            <option value="aggressive">Higher Growth (Bigger ups &amp; downs)</option>
           </select>
         </div>
 
         <div class="advisor-field">
-          <label for="adv-budget">Your Budget in PKR (Optional)</label>
-          <input id="adv-budget" type="number" min="1000" step="1000" placeholder="e.g. 50000 (leave blank to just browse)" />
+          <label for="adv-budget">How much money do you have? (PKR, optional)</label>
+          <input id="adv-budget" type="number" min="1000" step="1000" placeholder="e.g. 50000 (or leave empty)" />
         </div>
 
         <div class="advisor-field">
-          <label for="adv-holdings">Companies You Already Own (Optional)</label>
+          <label for="adv-holdings">Companies you already own (optional)</label>
           <input id="adv-holdings" type="text" placeholder="e.g. OGDC, HBL" value="" />
         </div>
 
         <div class="advisor-field">
           <button id="btn-suggest-invest" class="btn primary" style="height:44px;">
-            Show Suggested Companies
+            Show Me Ideas
           </button>
         </div>
       </div>
 
       <div id="advisor-picks" class="picks-grid">
-        <div style="color:#cbd5e1;font-size:0.9rem;">Loading live PSX company suggestions...</div>
+        <div style="color:#cbd5e1;font-size:0.9rem;">Finding real companies for you...</div>
       </div>
     </section>
 
-    <!-- Clean 4-Tab Navigation -->
+    <!-- Simple 4-Tab Navigation -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="opportunities">Today's Top Stocks</button>
-      <button class="tab-btn" data-tab="stock">Explore a Company</button>
-      <button class="tab-btn" data-tab="trends">Overall Market (KSE-100)</button>
-      <button class="tab-btn" data-tab="watchlist">Check a Stock List &amp; What-If</button>
+      <button class="tab-btn active" data-tab="opportunities">Today's Top Companies</button>
+      <button class="tab-btn" data-tab="stock">Search Any Company</button>
+      <button class="tab-btn" data-tab="trends">Whole Market Overview</button>
+      <button class="tab-btn" data-tab="watchlist">Check Your List &amp; Test</button>
     </nav>
 
-    <!-- TAB 1: Today's Top Stocks -->
+    <!-- TAB 1: Today's Top Companies -->
     <section id="tab-opportunities" class="tab-panel active">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <h3>Today's Most Active KSE-100 Companies</h3>
-            <p class="card-sub" style="margin-bottom:0;">Real latest PSX share prices with next-week outlook and price stability. Click "Refresh Today's Live Top 10" to pull today's most actively traded KSE-100 stocks directly from PSX.</p>
+            <h3>Today's Most Active Companies in Pakistan</h3>
+            <p class="card-sub" style="margin-bottom:0;">Real latest prices from the Pakistan Stock Exchange. Click "Get Today's Live Top 10" to pull today's busiest companies directly from the market.</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button id="btn-refresh-top10" class="btn dark-primary small">Refresh Today's Live Top 10</button>
+            <button id="btn-refresh-top10" class="btn dark-primary small">Get Today's Live Top 10</button>
             <select id="top-count" class="btn" style="padding:7px 12px;">
-              <option value="5">Show Top 5</option>
-              <option value="10" selected>Show Top 10</option>
-              <option value="20">Show Top 20</option>
+              <option value="5">Show 5</option>
+              <option value="10" selected>Show 10</option>
+              <option value="20">Show 20</option>
             </select>
           </div>
         </div>
@@ -106,10 +106,10 @@
             <thead>
               <tr>
                 <th>Company</th>
-                <th>Industry</th>
-                <th>Latest Share Price</th>
-                <th>Next-Week Outlook</th>
-                <th>Price Stability</th>
+                <th>Business Type</th>
+                <th>Today's Price (1 Share)</th>
+                <th>Next-Week Guess</th>
+                <th>How Steady It Is</th>
                 <th></th>
               </tr>
             </thead>
@@ -121,21 +121,21 @@
       </div>
 
       <div class="card">
-        <h3>Honest Past Reality Check</h3>
+        <h3>Honest Past Test (If You Started With PKR 10,000)</h3>
         <p class="card-sub">
-          Before investing, it is important to see what actually happened in past testing when switching stocks every week (after brokerage fees) compared to simply holding the overall KSE-100 market.
+          We tested our weekly stock-picking idea on past market data (including buying/selling fees) and compared it to simply leaving money in the overall Pakistan market.
         </p>
         <div class="stat-row">
           <div class="stat-box">
-            <div class="stat-label">Switching Stocks Weekly (After Fees)</div>
+            <div class="stat-label">Switching Companies Every Week</div>
             <div class="stat-val" id="hist-net">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Simply Holding the KSE-100 Market</div>
+            <div class="stat-label">Simply Holding the Whole Market</div>
             <div class="stat-val" id="hist-bm">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Biggest Temporary Dip</div>
+            <div class="stat-label">Lowest Point Along the Way</div>
             <div class="stat-val" id="hist-dd">—</div>
           </div>
         </div>
@@ -143,147 +143,147 @@
       </div>
     </section>
 
-    <!-- TAB 2: Explore a Company -->
+    <!-- TAB 2: Search Any Company -->
     <section id="tab-stock" class="tab-panel">
       <div class="card">
-        <h3>Explore Any PSX Company (Live On-Demand Lookup)</h3>
-        <p class="card-sub">Type <strong>any</strong> company listed on the Pakistan Stock Exchange (like <strong>OGDC</strong>, <strong>EFERT</strong>, <strong>PSO</strong>, <strong>MARI</strong>, <strong>MCB</strong>, or <strong>TRG</strong>) to fetch its latest live PSX price and run our AI outlook on demand.</p>
+        <h3>Search Any Company in Pakistan</h3>
+        <p class="card-sub">Type <strong>any</strong> company code listed in Pakistan (for example: <strong>OGDC</strong>, <strong>EFERT</strong>, <strong>PSO</strong>, <strong>MARI</strong>, <strong>HBL</strong>, or <strong>LUCK</strong>) to pull its live price right now and see its expected trend.</p>
         <div class="form-row">
           <div class="field">
-            <label for="inspect-symbol">Type or Pick Any PSX Company Symbol</label>
-            <input id="inspect-symbol" list="psx-symbol-list" type="text" placeholder="e.g. OGDC, EFERT, PSO, MARI, MCB..." value="OGDC" />
+            <label for="inspect-symbol">Company Code</label>
+            <input id="inspect-symbol" list="psx-symbol-list" type="text" placeholder="Type any code, e.g. EFERT, PSO, OGDC..." value="OGDC" />
             <datalist id="psx-symbol-list"></datalist>
           </div>
           <div class="field" style="max-width:220px;">
             <label for="inspect-horizon">How Far Ahead to Look</label>
             <select id="inspect-horizon">
-              <option value="5">Next 5 Trading Days</option>
-              <option value="10" selected>Next 10 Trading Days</option>
-              <option value="15">Next 15 Trading Days</option>
+              <option value="5">Next 1 Week</option>
+              <option value="10" selected>Next 2 Weeks</option>
+              <option value="15">Next 3 Weeks</option>
             </select>
           </div>
-          <button id="btn-inspect-stock" class="btn dark-primary">Fetch Live &amp; Analyze</button>
+          <button id="btn-inspect-stock" class="btn dark-primary">Look Up Company</button>
         </div>
 
         <div class="stat-row" style="margin-top:14px;">
           <div class="stat-box">
-            <div class="stat-label">Latest PSX Share Price</div>
+            <div class="stat-label">Latest Price (1 Share)</div>
             <div class="stat-val" id="st-price">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Next-Week Outlook</div>
+            <div class="stat-label">Next-Week Guess</div>
             <div class="stat-val" id="st-outlook">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Company Group</div>
-            <div class="stat-val" id="st-style" style="font-size:1rem;">—</div>
+            <div class="stat-label">Type of Company</div>
+            <div class="stat-val" id="st-style" style="font-size:0.96rem;">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">Price Stability</div>
-            <div class="stat-val" id="st-stability" style="font-size:1rem;">—</div>
+            <div class="stat-label">How Steady It Is</div>
+            <div class="stat-val" id="st-stability" style="font-size:0.96rem;">—</div>
           </div>
         </div>
 
         <div id="stock-forecast-chart" class="chart-wrap muted">
-          Pick a company and click Show Company to see its price trend.
+          Type a company code and click Look Up Company to see its price chart.
         </div>
 
         <div style="margin-top:18px;">
-          <h4 style="margin:0 0 6px;font-size:0.98rem;">Similar Companies You Can Compare</h4>
-          <p class="muted" style="margin:0 0 10px;font-size:0.84rem;">These companies tend to move in a similar way — click any card to explore it.</p>
+          <h4 style="margin:0 0 6px;font-size:0.98rem;">Similar Companies You Can Also Check</h4>
+          <p class="muted" style="margin:0 0 10px;font-size:0.84rem;">Companies whose prices usually behave in a similar way — click any card to view it.</p>
           <div id="similar-peers-grid" class="peer-grid"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: Overall Market (KSE-100) -->
+    <!-- TAB 3: Whole Market Overview -->
     <section id="tab-trends" class="tab-panel">
       <div class="card">
-        <h3>KSE-100 Market Index — Next 10 Trading Days</h3>
-        <p class="card-sub">The KSE-100 Index tracks Pakistan's 100 largest companies together — like a scoreboard for the whole stock market.</p>
-        <div id="kse-forecast-chart" class="chart-wrap muted">Loading KSE-100 market trend...</div>
+        <h3>Pakistan's Overall Market Score — Next 2 Weeks</h3>
+        <p class="card-sub">Think of this like a combined scoreboard for Pakistan's 100 largest companies together.</p>
+        <div id="kse-forecast-chart" class="chart-wrap muted">Loading overall market chart...</div>
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div>
-            <h3>How Industries Move Together on PSX</h3>
-            <p class="card-sub" style="margin-bottom:0;">Real patterns found in historical PSX trading days — explained in plain English.</p>
+            <h3>How Different Businesses Move Together</h3>
+            <p class="card-sub" style="margin-bottom:0;">Simple everyday patterns noticed in past Pakistani market history.</p>
           </div>
           <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;font-weight:600;">
-            <input type="checkbox" id="trends-nextday" /> Next-Day Patterns Only
+            <input type="checkbox" id="trends-nextday" /> Show Only Next-Day Clues
           </label>
         </div>
         <div id="patterns-list" class="muted">Loading market patterns...</div>
       </div>
     </section>
 
-    <!-- TAB 4: Check a Stock List & Simple What-If Tester -->
+    <!-- TAB 4: Check Your Own List & Simple Test -->
     <section id="tab-watchlist" class="tab-panel">
       <div class="grid-2">
         <div class="card">
-          <h3>Check a List of Stocks at Once (CSV)</h3>
-          <p class="card-sub">Have a list of company symbols in a CSV file? Upload it here to see the next-week outlook for all of them in one click.</p>
+          <h3>Check a Whole List of Companies at Once</h3>
+          <p class="card-sub">Have a simple spreadsheet (.csv) with company codes? Upload it here to check next week's guess for all of them together.</p>
           <div class="form-row">
             <div class="field">
-              <label for="watchlist-file">Select Your CSV File</label>
+              <label for="watchlist-file">Pick Your Spreadsheet (.csv)</label>
               <input type="file" id="watchlist-file" accept=".csv" />
             </div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button id="btn-score-watchlist" class="btn dark-primary">Check My List</button>
-            <button id="btn-sample-watchlist" class="btn">Download Example CSV</button>
+            <button id="btn-sample-watchlist" class="btn">Download Example File</button>
           </div>
           <div id="watchlist-results" class="result-panel muted">
-            Upload a CSV file (or click Download Example CSV to try it right away).
+            Upload a file (or click Download Example File to test it in 2 seconds).
           </div>
         </div>
 
         <div class="card">
-          <h3>Simple "What-If" Scenario Tester</h3>
-          <p class="card-sub">Curious how recent price moves affect next week's outlook? Pick a simple scenario below and test our model live.</p>
+          <h3>Try a Simple "What-If" Test</h3>
+          <p class="card-sub">See how a company's recent ups and downs change what we expect for next week.</p>
           <div class="form-row">
             <div class="field">
-              <label for="sim-d1">Yesterday's Price Move</label>
+              <label for="sim-d1">What happened yesterday?</label>
               <select id="sim-d1">
-                <option value="-0.025">Dropped noticeably</option>
-                <option value="0.0" selected>Stayed mostly flat</option>
-                <option value="0.025">Rose noticeably</option>
+                <option value="-0.025">Price dropped</option>
+                <option value="0.0" selected>Price stayed mostly the same</option>
+                <option value="0.025">Price went up</option>
               </select>
             </div>
             <div class="field">
-              <label for="sim-d5">Past Week's Trend</label>
+              <label for="sim-d5">What happened over the past week?</label>
               <select id="sim-d5">
-                <option value="-0.05">Down over the past week</option>
-                <option value="0.0" selected>Steady over the past week</option>
-                <option value="0.05">Up over the past week</option>
+                <option value="-0.05">Went down overall</option>
+                <option value="0.0" selected>Stayed steady</option>
+                <option value="0.05">Went up overall</option>
               </select>
             </div>
           </div>
           <div class="form-row">
             <div class="field">
-              <label for="sim-vol">How Jumpy Has the Stock Been?</label>
+              <label for="sim-vol">How jumpy has the price been?</label>
               <select id="sim-vol">
-                <option value="0.18">Calm &amp; Steady</option>
-                <option value="0.30" selected>Moderate Ups &amp; Downs</option>
-                <option value="0.50">Very Jumpy / High Swings</option>
+                <option value="0.18">Very calm &amp; steady</option>
+                <option value="0.30" selected>Normal ups &amp; downs</option>
+                <option value="0.50">Jumps up &amp; down a lot</option>
               </select>
             </div>
           </div>
-          <button id="btn-run-sim" class="btn dark-primary">See Expected Outlook</button>
+          <button id="btn-run-sim" class="btn dark-primary">See What's Expected</button>
           <div id="sim-outcome" class="result-panel muted">
-            Choose a scenario above and click See Expected Outlook.
+            Pick an option above and click See What's Expected.
           </div>
         </div>
       </div>
     </section>
 
     <footer class="footer-note">
-      AlphaFlow is an educational decision-support project built for the Pakistan Stock Exchange (KSE-100).
-      It is not licensed financial advice — all stock market investments carry risk.
+      AlphaFlow is a university educational project for the Pakistan Stock Exchange.
+      It is not professional financial advice — investing in stocks always involves risk.
     </footer>
   </div>
 
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>
