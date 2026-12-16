@@ -317,42 +317,35 @@ window.inspectStockFromAnywhere = function (symbol) {
 };
 
 async function analyzeSelectedStock() {
-  const sym = $("inspect-symbol").value;
+  const sym = ($("inspect-symbol").value || "").trim().toUpperCase();
   const horizon = Number($("inspect-horizon").value) || 10;
   if (!sym) return;
 
-  $("stock-forecast-chart").innerHTML = `<div class="muted">Loading ${sym} trend...</div>`;
-  $("similar-peers-grid").innerHTML = `<div class="muted">Finding similar companies...</div>`;
+  $("st-price").textContent = "Loading...";
+  $("stock-forecast-chart").innerHTML = `<div class="muted">Fetching live PSX data and analyzing ${sym}...</div>`;
+  $("similar-peers-grid").innerHTML = `<div class="muted">Checking similar companies...</div>`;
 
   try {
-    const [dirRes, segRes, fcRes, simRes] = await Promise.all([
-      fetchJson("/predict/direction", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: sym }),
-      }),
-      fetchJson(`/segments/${sym}`),
-      fetchJson(`/forecast/${sym}?horizon=${horizon}`),
-      fetchJson(`/similar-stocks/${sym}?top_n=4`),
-    ]);
-
-    const d = dirRes.data;
-    const s = segRes.data;
+    const res = await fetchJson(`/company/${encodeURIComponent(sym)}?horizon=${horizon}`);
+    const d = res.data;
     const isUp = d.predicted_direction === "UP";
+    const seg = d.segment || {};
+    const sourceTag = d.fetched_live ? " (Fetched Live from PSX)" : "";
 
+    $("st-price").innerHTML = `${fmtPKR(d.close)} <div class="muted" style="font-size:0.74rem;font-weight:500;">${d.date}${sourceTag}</div>`;
     $("st-outlook").innerHTML = `<span class="badge ${isUp ? "up" : "down"}">${isUp ? "Likely Up ▲" : "Likely Dip ▼"}</span>`;
-    $("st-style").textContent = s.cluster_label || "N/A";
-    $("st-stability").innerHTML = stabilityBadge(s.ann_volatility);
+    $("st-style").textContent = `${seg.cluster_label || "N/A"} (${d.sector_name || "PSX"})`;
+    $("st-stability").innerHTML = stabilityBadge(seg.ann_volatility ?? d.predicted_volatility_5d);
 
     $("stock-forecast-chart").innerHTML = renderPriceChart(
-      `${sym} — Projected Price Over Next ${horizon} Trading Days`,
-      fcRes.data.forecast || [],
+      `${d.symbol} — Projected Price Over Next ${horizon} Trading Days`,
+      d.forecast || [],
       "PKR"
     );
 
-    const peers = simRes.data.similar_stocks || [];
+    const peers = d.similar_stocks || [];
     if (!peers.length) {
-      $("similar-peers-grid").innerHTML = `<div class="muted">No similar companies found.</div>`;
+      $("similar-peers-grid").innerHTML = `<div class="muted">Live on-demand company — peer comparison is available for core KSE-100 companies.</div>`;
     } else {
       $("similar-peers-grid").innerHTML = peers
         .map((p) => {
@@ -375,7 +368,31 @@ async function analyzeSelectedStock() {
         .join("");
     }
   } catch (err) {
+    $("st-price").textContent = "N/A";
+    $("st-outlook").textContent = "N/A";
     $("stock-forecast-chart").innerHTML = `<div class="neg">${err.message}</div>`;
+    $("similar-peers-grid").innerHTML = "";
+  }
+}
+
+/* Dynamically Refresh Today's Top 10 Most Active KSE-100 Companies from Live PSX */
+async function refreshDailyTop10() {
+  const btn = $("btn-refresh-top10");
+  btn.disabled = true;
+  btn.textContent = "Fetching Live Top 10 from PSX...";
+  try {
+    const res = await fetchJson("/market/refresh?top_n=10", { method: "POST" });
+    const info = res.data;
+    availableSymbols = info.symbols || availableSymbols;
+    $("psx-symbol-list").innerHTML = availableSymbols.map((s) => `<option value="${s}"></option>`).join("");
+    $("market-status-text").textContent =
+      `Live PSX Top ${info.count} Active • Updated ${info.latest_date}`;
+    await Promise.all([loadTopOpportunities(), loadInvestmentSuggestions()]);
+  } catch (err) {
+    alert(`Could not refresh live PSX Top 10: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Refresh Today's Live Top 10";
   }
 }
 
@@ -496,8 +513,12 @@ $("btn-run-sim").addEventListener("click", async () => {
 
 /* Event Listeners */
 $("btn-suggest-invest").addEventListener("click", loadInvestmentSuggestions);
+$("btn-refresh-top10").addEventListener("click", refreshDailyTop10);
 $("top-count").addEventListener("change", loadTopOpportunities);
 $("btn-inspect-stock").addEventListener("click", analyzeSelectedStock);
+$("inspect-symbol").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") analyzeSelectedStock();
+});
 $("trends-nextday").addEventListener("change", loadMarketPatterns);
 
 /* Initial Bootstrap */
@@ -513,9 +534,12 @@ $("trends-nextday").addEventListener("change", loadMarketPatterns);
     $("market-status-text").textContent =
       `Live PSX Data • ${ds.unique_symbols} Companies${latestDate ? ` • Updated ${latestDate}` : ""}`;
 
-    $("inspect-symbol").innerHTML = availableSymbols
-      .map((s) => `<option value="${s}">${s}</option>`)
+    $("psx-symbol-list").innerHTML = availableSymbols
+      .map((s) => `<option value="${s}"></option>`)
       .join("");
+    if (availableSymbols.length && !$("inspect-symbol").value) {
+      $("inspect-symbol").value = availableSymbols[0];
+    }
   } catch (_) {
     $("market-status-text").textContent = "PSX Data Ready";
   }

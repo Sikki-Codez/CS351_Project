@@ -148,17 +148,26 @@ def build_stock_features(
     horizon: int = 5,
     mode: str = "full",
     drop_missing_targets: bool = True,
+    skip_liquidity_filter: bool = False,
 ) -> tuple[pd.DataFrame, dict[str, object]]:
     """Build pooled strictly causal features and next-5-day targets across liquid KSE-100 stocks.
 
     Excludes any row whose trailing 20-day feature window or forward `horizon`-day label
     crosses a flagged extreme jump / corporate action, and excludes low-liquidity days.
     """
-    min_days = 500 if mode == "full" else 250
-    min_mean_vol = 50_000.0 if mode == "full" else 10_000.0
-    liquid_df, liq_summary = filter_liquid_universe(
-        stocks_df, min_days=min_days, min_mean_volume=min_mean_vol
-    )
+    if skip_liquidity_filter:
+        liquid_df = stocks_df.copy()
+        liq_summary: dict[str, object] = {
+            "total_symbols_in": int(stocks_df["symbol"].nunique()),
+            "liquid_symbols_out": int(stocks_df["symbol"].nunique()),
+            "skipped": True,
+        }
+    else:
+        min_days = 500 if mode == "full" else 250
+        min_mean_vol = 50_000.0 if mode == "full" else 10_000.0
+        liquid_df, liq_summary = filter_liquid_universe(
+            stocks_df, min_days=min_days, min_mean_volume=min_mean_vol
+        )
 
     # Strictly causal market context features from KSE-100 index
     mkt = index_df.sort_values("date").copy()

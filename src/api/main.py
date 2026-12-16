@@ -294,6 +294,87 @@ def create_app(
         summary: dict[str, Any] = {**art["summary"], "model_skill_note": MODEL_SKILL_NOTE}
         return GenericAPIResponse(data=summary, model_version=meta.get("version"))
 
+    @app.get("/company/{symbol}", response_model=GenericAPIResponse)
+    def company_live_lookup(
+        symbol: str,
+        horizon: int = Query(default=10, ge=1, le=30),
+    ) -> GenericAPIResponse:
+        """Fetch and analyze ANY PSX company on demand (preloaded or live via psx-data-reader)."""
+        clf_art, clf_meta, _ = store.require("classification")
+        reg_art, _, _ = store.require("regression")
+        ts_art, _, _ = store.require("timeseries")
+
+        sym = symbol.upper().strip()
+        try:
+            row_df, hist_df, fetched_live = store.fetch_company_live(sym)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=503, detail=f"Live PSX lookup failed: {exc}") from exc
+
+        clf_pred = classification.predict(clf_art, row_df[STOCK_FEATURE_COLUMNS]).iloc[0].to_dict()
+        reg_pred = regression.predict(reg_art, row_df[STOCK_FEATURE_COLUMNS]).iloc[0].to_dict()
+        fc = timeseries.predict(ts_art, hist_df, horizon=horizon)
+
+        # Optional cluster segment & similar peers (when present in clustered universe)
+        segment: dict[str, Any] | None = None
+        peers: list[dict[str, Any]] = []
+        if "clustering" in store.artifacts:
+            try:
+                segment = clustering.predict(store.artifacts["clustering"], sym)
+            except KeyError:
+                segment = None
+        if "recommendation" in store.artifacts:
+            try:
+                peers = recommendation.predict(store.artifacts["recommendation"], sym, top_n=4)
+            except KeyError:
+                peers = []
+
+        latest = row_df.iloc[0]
+        live_vol = float(reg_pred["predicted_volatility_5d"])
+        if segment is None:
+            style_label = (
+                "Low-Vol Defensive"
+                if live_vol < 0.28
+                else "Balanced Growth"
+                if live_vol < 0.42
+                else "High-Beta Cyclical"
+            )
+            segment = {
+                "symbol": sym,
+                "cluster_label": style_label,
+                "ann_volatility": round(live_vol, 4),
+            }
+
+        return GenericAPIResponse(
+            data={
+                "symbol": sym,
+                "sector_name": str(latest.get("sector_name", "PSX Listed")),
+                "date": pd.to_datetime(latest["date"]).strftime("%Y-%m-%d"),
+                "close": round(float(latest["close"]), 2),
+                "fetched_live": fetched_live,
+                **clf_pred,
+                **reg_pred,
+                "segment": segment,
+                "forecast": fc,
+                "similar_stocks": peers,
+            },
+            model_version=clf_meta.get("version"),
+        )
+
+    @app.post("/market/refresh", response_model=GenericAPIResponse)
+    def refresh_market_top10(
+        top_n: int = Query(default=10, ge=5, le=20),
+    ) -> GenericAPIResponse:
+        """Dynamically pick today's Top-N most actively traded KSE-100 companies from PSX."""
+        try:
+            info = store.refresh_daily_top10(top_n=top_n)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(
+                status_code=503, detail=f"Live KSE-100 Top-10 refresh failed: {exc}"
+            ) from exc
+        return GenericAPIResponse(data=info)
+
     return app
 
 

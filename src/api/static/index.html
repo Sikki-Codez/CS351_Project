@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AlphaFlow — Simple Pakistan Stock Exchange (KSE-100) Guide</title>
-  <link rel="stylesheet" href="/static/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
 </head>
 <body>
   <div class="container">
@@ -88,14 +88,17 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <h3>Active KSE-100 Companies Right Now</h3>
-            <p class="card-sub" style="margin-bottom:0;">Real latest PSX share prices with next-week outlook and price stability. Click any company to learn more.</p>
+            <h3>Today's Most Active KSE-100 Companies</h3>
+            <p class="card-sub" style="margin-bottom:0;">Real latest PSX share prices with next-week outlook and price stability. Click "Refresh Today's Live Top 10" to pull today's most actively traded KSE-100 stocks directly from PSX.</p>
           </div>
-          <select id="top-count" class="btn" style="padding:7px 12px;">
-            <option value="5">Show Top 5</option>
-            <option value="10" selected>Show Top 10</option>
-            <option value="20">Show Top 20</option>
-          </select>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button id="btn-refresh-top10" class="btn dark-primary small">Refresh Today's Live Top 10</button>
+            <select id="top-count" class="btn" style="padding:7px 12px;">
+              <option value="5">Show Top 5</option>
+              <option value="10" selected>Show Top 10</option>
+              <option value="20">Show Top 20</option>
+            </select>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -143,12 +146,13 @@
     <!-- TAB 2: Explore a Company -->
     <section id="tab-stock" class="tab-panel">
       <div class="card">
-        <h3>Company Overview &amp; Price Trend</h3>
-        <p class="card-sub">Pick any company to see its next-week outlook, price stability, projected trend chart, and similar companies to compare.</p>
+        <h3>Explore Any PSX Company (Live On-Demand Lookup)</h3>
+        <p class="card-sub">Type <strong>any</strong> company listed on the Pakistan Stock Exchange (like <strong>OGDC</strong>, <strong>EFERT</strong>, <strong>PSO</strong>, <strong>MARI</strong>, <strong>MCB</strong>, or <strong>TRG</strong>) to fetch its latest live PSX price and run our AI outlook on demand.</p>
         <div class="form-row">
           <div class="field">
-            <label for="inspect-symbol">Pick a Company</label>
-            <select id="inspect-symbol"></select>
+            <label for="inspect-symbol">Type or Pick Any PSX Company Symbol</label>
+            <input id="inspect-symbol" list="psx-symbol-list" type="text" placeholder="e.g. OGDC, EFERT, PSO, MARI, MCB..." value="OGDC" />
+            <datalist id="psx-symbol-list"></datalist>
           </div>
           <div class="field" style="max-width:220px;">
             <label for="inspect-horizon">How Far Ahead to Look</label>
@@ -158,10 +162,14 @@
               <option value="15">Next 15 Trading Days</option>
             </select>
           </div>
-          <button id="btn-inspect-stock" class="btn dark-primary">Show Company</button>
+          <button id="btn-inspect-stock" class="btn dark-primary">Fetch Live &amp; Analyze</button>
         </div>
 
         <div class="stat-row" style="margin-top:14px;">
+          <div class="stat-box">
+            <div class="stat-label">Latest PSX Share Price</div>
+            <div class="stat-val" id="st-price">—</div>
+          </div>
           <div class="stat-box">
             <div class="stat-label">Next-Week Outlook</div>
             <div class="stat-val" id="st-outlook">—</div>
@@ -276,6 +284,6 @@
     </footer>
   </div>
 
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

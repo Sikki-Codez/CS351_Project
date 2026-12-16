@@ -153,3 +153,10 @@ def test_forecast_segments_similar_recommend_rules_signals_backtest(client: Test
     assert "monte_carlo_random_baseline" in bt_data
     assert "model_skill_note" in bt_data
     assert "simple_benchmarks" in bt_data
+
+    comp = client.get("/company/OGDC?horizon=5")
+    assert comp.status_code == 200
+    c_data = comp.json()["data"]
+    assert c_data["symbol"] == "OGDC"
+    assert c_data["close"] > 0
+    assert len(c_data["forecast"]) == 5
