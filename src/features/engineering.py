@@ -147,6 +147,7 @@ def build_stock_features(
     index_df: pd.DataFrame,
     horizon: int = 5,
     mode: str = "full",
+    drop_missing_targets: bool = True,
 ) -> tuple[pd.DataFrame, dict[str, object]]:
     """Build pooled strictly causal features and next-5-day targets across liquid KSE-100 stocks.
 
@@ -227,11 +228,14 @@ def build_stock_features(
         if "is_extreme_jump" in g.columns:
             jump = g["is_extreme_jump"].astype(bool)
             bad_past = jump.rolling(20, min_periods=1).max().astype(bool)
-            # Check if any of t+1 .. t+horizon is an extreme jump
-            bad_future = pd.Series(False, index=g.index)
-            for step in range(1, horizon + 1):
-                bad_future = bad_future | jump.shift(-step, fill_value=False).astype(bool)
-            g["exclude_corporate_action_window"] = bad_past | bad_future
+            if drop_missing_targets:
+                # Check if any of t+1 .. t+horizon is an extreme jump
+                bad_future = pd.Series(False, index=g.index)
+                for step in range(1, horizon + 1):
+                    bad_future = bad_future | jump.shift(-step, fill_value=False).astype(bool)
+                g["exclude_corporate_action_window"] = bad_past | bad_future
+            else:
+                g["exclude_corporate_action_window"] = bad_past
         else:
             g["exclude_corporate_action_window"] = False
 
@@ -250,7 +254,11 @@ def build_stock_features(
     ].copy()
     rows_excluded_ca_liq = rows_before_exclusions - len(pooled)
 
-    needed = STOCK_FEATURE_COLUMNS + ["target_ret_5d", "target_up_5d", "target_vol_5d"]
+    needed = (
+        STOCK_FEATURE_COLUMNS + ["target_ret_5d", "target_up_5d", "target_vol_5d"]
+        if drop_missing_targets
+        else STOCK_FEATURE_COLUMNS
+    )
     pooled = pooled.replace([np.inf, -np.inf], np.nan).dropna(subset=needed)
     pooled = pooled.sort_values(["date", "symbol"]).reset_index(drop=True)
 

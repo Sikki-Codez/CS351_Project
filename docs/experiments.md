@@ -8,8 +8,8 @@
 |---|---|---|---|---|---:|---:|---:|
 | sample | timeseries_kse100 | NaivePersistence | baseline | `rmse_return` | — | 0.0235 | 0.0081 |
 | sample | timeseries_kse100 | ANN_MLPRegressor | improved | `rmse_return` | 0.0186 | 0.0933 | 0.0241 |
-| sample | classification_direction_5d | DecisionTreeClassifier | baseline | `roc_auc` | 0.6959 | 0.4312 | 0.5008 |
-| sample | classification_direction_5d | RandomForestClassifier | improved | `roc_auc` | 0.7659 | 0.4948 | 0.4752 |
+| sample | classification_direction_5d | DecisionTreeClassifier | baseline | `roc_auc` | 0.6966 | 0.4321 | 0.5150 |
+| sample | classification_direction_5d | RandomForestClassifier | improved | `roc_auc` | 0.8396 | 0.5078 | 0.4965 |
 | sample | regression_return_5d | NaiveMeanBaseline | baseline | `rmse` | 0.0540 | 0.0581 | 0.0394 |
 | sample | regression_return_5d | DecisionTreeRegressor | baseline | `rmse` | 0.0506 | 0.0667 | 0.0425 |
 | sample | regression_return_5d | RandomForestRegressor | improved | `rmse` | 0.0496 | 0.0620 | 0.0415 |
@@ -21,7 +21,7 @@
 | sample | clustering_market_regimes | KMeans(k=3) | improved | `silhouette` | — | — | 0.4236 |
 | sample | pca_return_factors | PCA(n=2) | baseline | `explained_variance` | — | — | 0.6091 |
 | sample | pca_return_factors | PCA(n=10) | improved | `explained_variance` | — | — | 1.0000 |
-| sample | association_rules | FP-Growth | improved | `runtime_ms` | — | — | 9.1768 |
+| sample | association_rules | FP-Growth | improved | `runtime_ms` | — | — | 10.0608 |
 | sample | recommendation_content_based | FeatureCosineOnly | baseline | `same_sector_precision@5` | — | — | 0.1800 |
 | sample | recommendation_content_based | HybridCorrFeatureSim | improved | `same_sector_precision@5` | — | — | 0.2000 |
 | sample | backtest_weekly_topN | BuyAndHold_KSE100 | baseline | `sharpe_ratio` | — | — | -0.8409 |

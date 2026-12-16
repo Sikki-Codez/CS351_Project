@@ -92,7 +92,11 @@ class ModelStore:
                 mode=self.data_mode, settings=self.settings
             )
             pooled, _ = build_stock_features(
-                self.stocks_df, self.index_df, horizon=5, mode=self.data_mode
+                self.stocks_df,
+                self.index_df,
+                horizon=5,
+                mode=self.data_mode,
+                drop_missing_targets=False,
             )
             self.latest_features_df = (
                 pooled.sort_values("date").groupby("symbol", as_index=False).last()

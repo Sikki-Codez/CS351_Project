@@ -55,7 +55,14 @@ def test_health_and_data_status(client: TestClient) -> None:
 
     ds = client.get("/data/status")
     assert ds.status_code == 200
-    assert ds.json()["data"]["unique_symbols"] >= 8
+    ds_data = ds.json()["data"]
+    assert ds_data["unique_symbols"] >= 8
+
+    # Regression check: live signals must use the latest trading date, not drop the last 5 days
+    sig = client.get("/signals/top?n=10")
+    assert sig.status_code == 200
+    latest_signal_date = max(row["date"] for row in sig.json()["data"]["signals"])
+    assert latest_signal_date == ds_data["stocks_date_range"][1]
 
 
 def test_missing_model_returns_503(tmp_path: Path) -> None:

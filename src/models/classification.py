@@ -48,8 +48,10 @@ def train(
     X_va, y_va = split.val[STOCK_FEATURE_COLUMNS], split.val["target_up_5d"].to_numpy()
     X_te, y_te = split.test[STOCK_FEATURE_COLUMNS], split.test["target_up_5d"].to_numpy()
 
-    # 1. Baseline: Regularized Decision Tree
-    dt = DecisionTreeClassifier(max_depth=5, min_samples_leaf=25, random_state=42)
+    # 1. Baseline: Regularized Decision Tree (class-balanced to avoid bull-market UP bias)
+    dt = DecisionTreeClassifier(
+        max_depth=5, min_samples_leaf=25, class_weight="balanced", random_state=42
+    )
     dt.fit(X_tr, y_tr)
     dt_tr = _clf_metrics(y_tr, dt.predict_proba(X_tr)[:, 1])
     dt_va = _clf_metrics(y_va, dt.predict_proba(X_va)[:, 1])
@@ -66,6 +68,7 @@ def train(
         mdl = RandomForestClassifier(
             **params,
             max_features="sqrt",
+            class_weight="balanced",
             random_state=42,
             n_jobs=-1,
         )
