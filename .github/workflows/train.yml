@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ALPHAFLOW_DATA_MODE: ${{ inputs.mode || 'sample' }}
+      PREFECT_HOME: /tmp/prefect
+      MPLCONFIGDIR: /tmp/matplotlib
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
     steps:

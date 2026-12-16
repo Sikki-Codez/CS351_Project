@@ -21,6 +21,8 @@ FROM python:3.11-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ALPHAFLOW_DATA_MODE=sample \
+    MPLCONFIGDIR=/tmp/matplotlib \
+    PREFECT_HOME=/tmp/prefect \
     API_HOST=0.0.0.0 \
     API_PORT=8000
 

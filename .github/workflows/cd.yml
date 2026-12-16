@@ -39,12 +39,16 @@ jobs:
   build-and-push:
     needs: quality-gate
     runs-on: ubuntu-latest
-    env:
-      IMAGE_NAME: ghcr.io/${{ github.repository }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Compute lowercase GHCR image name
+        id: meta
+        run: |
+          LOWER_REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${LOWER_REPO}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -61,10 +65,21 @@ jobs:
       - name: Container smoke test (/health & / dashboard)
         run: |
           docker run -d --name alphaflow-smoke -p 8000:8000 alphaflow:smoke
-          sleep 6
-          curl -fsS http://127.0.0.1:8000/health | grep '"status":"ok"'
-          curl -fsS http://127.0.0.1:8000/ | grep "AlphaFlow"
-          docker rm -f alphaflow-smoke
+          trap 'docker rm -f alphaflow-smoke >/dev/null 2>&1 || true' EXIT
+          READY=false
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/health | grep -q '"status":"ok"'; then
+              READY=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$READY" != "true" ]; then
+            echo "Container failed health check; logs:"
+            docker logs alphaflow-smoke
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:8000/ | grep -q "AlphaFlow"
 
       - name: Log in to GitHub Container Registry (GHCR)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -81,7 +96,7 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ env.IMAGE_NAME }}:latest
-            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
