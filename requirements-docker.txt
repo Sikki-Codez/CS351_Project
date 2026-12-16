@@ -1,0 +1,20 @@
+# Lean runtime dependencies for Docker (FastAPI + Prefect Server + ML inference/training)
+# Drops Jupyter/notebook-only packages (nbconvert, nbformat, ipykernel, seaborn, statsmodels)
+# for much faster docker builds and smaller container images.
+
+psxdata==1.2.0
+pandas==2.3.3
+numpy==2.4.6
+pyarrow==26.0.1
+requests==2.34.2
+python-dotenv==1.2.4
+matplotlib==3.11.2
+scikit-learn==1.9.1
+mlxtend==0.25.0
+joblib==1.6.0
+evidently==0.7.23
+fastapi==0.115.14
+uvicorn==0.56.0
+python-multipart==0.0.34
+httpx==0.29.0
+prefect==3.3.7

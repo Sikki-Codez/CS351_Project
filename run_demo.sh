@@ -3,11 +3,12 @@
 # AlphaFlow — A-Z Indestructible Live-Demo Launcher (CS351 AI Semester Project)
 # ==============================================================================
 # Usage:
-#   ./run_demo.sh                # Full A-Z demo (setup -> lint -> tests -> Prefect train -> Live API + Dashboard)
-#   ./run_demo.sh --skip-tests   # Fast restart (skip pytest/ruff, launch API + Dashboard immediately)
-#   ./run_demo.sh --full         # Use full PSX dataset (runs ingestion if data/processed is missing)
-#   ./run_demo.sh --docker       # Build & run via Docker container instead of local venv
+#   ./run_demo.sh                # Stop old project containers & run from pre-built image (builds on first run)
+#   ./run_demo.sh --rebuild      # Rebuild Docker image after project updates, then launch Dashboard
+#   ./run_demo.sh --full         # Run in full PSX mode (mounts data/processed if present)
 #   ./run_demo.sh --port 8080    # Run API + Dashboard on a custom port (default: 8000)
+#   ./run_demo.sh --local        # Run locally in .venv instead of Docker
+#   ./run_demo.sh --skip-tests   # Skip Ruff/Pytest in --local mode (fast restart)
 # ==============================================================================
 
 set -euo pipefail
@@ -17,7 +18,8 @@ cd "$SCRIPT_DIR"
 
 MODE="sample"
 SKIP_TESTS=false
-USE_DOCKER=false
+USE_DOCKER=true
+REBUILD=false
 PORT="8000"
 
 while [[ $# -gt 0 ]]; do
@@ -26,6 +28,8 @@ while [[ $# -gt 0 ]]; do
     --sample) MODE="sample"; shift ;;
     --skip-tests) SKIP_TESTS=true; shift ;;
     --docker) USE_DOCKER=true; shift ;;
+    --local) USE_DOCKER=false; shift ;;
+    --rebuild|--build) REBUILD=true; shift ;;
     --port) PORT="${2:-8000}"; shift 2 ;;
     -h|--help)
       sed -n '2,12p' "$0"
@@ -57,43 +61,97 @@ echo "======================================================================"
 echo -e "${NC}"
 
 # ------------------------------------------------------------------------------
-# Optional Docker Path
+# Default: Docker Path (stops old project containers, rebuilds & launches)
 # ------------------------------------------------------------------------------
 if [[ "$USE_DOCKER" == true ]]; then
   command -v docker >/dev/null 2>&1 || fail "Docker is not installed."
-  step "Building AlphaFlow Docker image (multi-stage slim + pre-trained models)..."
-  docker build -t alphaflow:demo .
-  docker rm -f alphaflow-demo >/dev/null 2>&1 || true
+  docker info >/dev/null 2>&1 || fail "Docker daemon is not running. Start Docker (e.g. 'sudo systemctl start docker' or Docker Desktop) and retry."
 
-  step "Starting AlphaFlow container on port $PORT..."
-  docker run -d --name alphaflow-demo -p "${PORT}:8000" alphaflow:demo
+  step "Step 1/4: Checking and stopping any old AlphaFlow / port-${PORT} containers..."
+  if docker compose version >/dev/null 2>&1 && [[ -f "docker-compose.yml" ]]; then
+    docker compose down --remove-orphans >/dev/null 2>&1 || true
+  fi
 
-  step "Waiting for container /health check..."
-  for i in $(seq 1 20); do
-    if curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
-      ok "Container is healthy!"
-      break
+  OLD_ALPHAFLOW=$(docker ps -a --filter "name=alphaflow" -q || true)
+  if [[ -n "$OLD_ALPHAFLOW" ]]; then
+    warn "Removing existing AlphaFlow container(s)..."
+    docker rm -f $OLD_ALPHAFLOW >/dev/null 2>&1 || true
+  fi
+
+  PORT_CONTAINERS=$(docker ps --filter "publish=${PORT}" -q || true)
+  if [[ -n "$PORT_CONTAINERS" ]]; then
+    warn "Stopping container(s) currently using port ${PORT}..."
+    docker rm -f $PORT_CONTAINERS >/dev/null 2>&1 || true
+  fi
+  ok "Old project containers cleared."
+
+  if [[ "$REBUILD" == true ]]; then
+    step "Step 2/4: Rebuilding AlphaFlow Docker image (--rebuild)..."
+    docker build -t alphaflow:demo .
+    ok "Docker image 'alphaflow:demo' rebuilt cleanly."
+  elif ! docker image inspect alphaflow:demo >/dev/null 2>&1; then
+    step "Step 2/4: No pre-built 'alphaflow:demo' image found; building initial image..."
+    docker build -t alphaflow:demo .
+    ok "Initial Docker image 'alphaflow:demo' built cleanly."
+  else
+    step "Step 2/4: Using pre-built 'alphaflow:demo' image (pass --rebuild after code updates)..."
+    ok "Skipped Docker build."
+  fi
+
+  step "Step 3/4: Starting fresh AlphaFlow container on port $PORT..."
+  DOCKER_ARGS=(-d --name alphaflow-demo -p "${PORT}:8000" -e "ALPHAFLOW_DATA_MODE=${MODE}")
+  if [[ "$MODE" == "full" ]] && [[ -d "$SCRIPT_DIR/data/processed" ]]; then
+    DOCKER_ARGS+=(-v "$SCRIPT_DIR/data/processed:/app/data/processed:ro")
+  elif [[ "$MODE" == "full" ]]; then
+    warn "data/processed not found locally; container will fall back to sample mode."
+  fi
+  docker run "${DOCKER_ARGS[@]}" alphaflow:demo
+
+  step "Step 4/4: Waiting for container /health check..."
+  READY=false
+  for _ in $(seq 1 60); do
+    if command -v curl >/dev/null 2>&1; then
+      if curl -fsS "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
+        READY=true
+        break
+      fi
+    else
+      if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT}/health', timeout=2)" >/dev/null 2>&1; then
+        READY=true
+        break
+      fi
     fi
     sleep 1
   done
 
+  if [[ "$READY" != true ]]; then
+    echo "Container logs:"
+    docker logs alphaflow-demo || true
+    fail "AlphaFlow container failed health check on port ${PORT}."
+  fi
+  ok "Container is healthy!"
+
   echo ""
-  echo -e "${GREEN}Live-Demo Dashboard:${NC} http://127.0.0.1:${PORT}/"
-  echo -e "${GREEN}Swagger API Docs:${NC}    http://127.0.0.1:${PORT}/docs"
-  echo -e "${GREEN}Health Endpoint:${NC}     http://127.0.0.1:${PORT}/health"
+  echo -e "${GREEN}======================================================================${NC}"
+  echo -e "${GREEN}  ALPHAFLOW DOCKER LIVE DEMO IS READY!${NC}"
+  echo -e "  Dashboard UI:     ${CYAN}http://127.0.0.1:${PORT}/${NC}"
+  echo -e "  Swagger API Docs: ${CYAN}http://127.0.0.1:${PORT}/docs${NC}"
+  echo -e "  Health Check:     ${CYAN}http://127.0.0.1:${PORT}/health${NC}"
+  echo -e "  Stop container:   ${YELLOW}docker rm -f alphaflow-demo${NC}"
+  echo -e "  View logs:        ${YELLOW}docker logs -f alphaflow-demo${NC}"
+  echo -e "${GREEN}======================================================================${NC}"
   echo ""
+
   if command -v xdg-open >/dev/null 2>&1; then
     xdg-open "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 &
   elif command -v open >/dev/null 2>&1; then
     open "http://127.0.0.1:${PORT}/" >/dev/null 2>&1 &
   fi
-  echo "To stop container: docker rm -f alphaflow-demo"
-  echo "To view logs:      docker logs -f alphaflow-demo"
   exit 0
 fi
 
 # ------------------------------------------------------------------------------
-# Step 1: Python Virtual Environment Setup (auto-handles missing ensurepip)
+# Local .venv Path (--local)
 # ------------------------------------------------------------------------------
 step "Step 1/6: Checking Python virtual environment (.venv)..."
 VENV_PY="$SCRIPT_DIR/.venv/bin/python"
@@ -108,7 +166,6 @@ if [[ ! -x "$VENV_PY" ]]; then
   fi
 fi
 
-# Install dependencies if uvicorn or prefect is missing
 if ! "$VENV_PY" -c "import fastapi, uvicorn, evidently, prefect, sklearn" >/dev/null 2>&1; then
   step "Installing pinned dependencies from requirements.txt into .venv..."
   if [[ -x "$SCRIPT_DIR/.venv/bin/pip" ]]; then
@@ -124,9 +181,6 @@ else
   ok "All required Python packages are already installed in .venv."
 fi
 
-# ------------------------------------------------------------------------------
-# Step 2: Optional Full Data Ingestion
-# ------------------------------------------------------------------------------
 if [[ "$MODE" == "full" ]] && [[ ! -f "data/processed/kse100_stocks.parquet" ]]; then
   step "Step 2/6: Running full PSX data ingestion (data/processed/ not found)..."
   "$VENV_PY" -m src.ingestion.pipeline --workers 4
@@ -136,9 +190,6 @@ else
   ok "Using $( [[ "$MODE" == "full" ]] && echo "data/processed/" || echo "frozen offline data/sample/" )."
 fi
 
-# ------------------------------------------------------------------------------
-# Step 3 & 4: Code Quality (Ruff) + Automated Tests (Unit, API, Prefect, Evidently)
-# ------------------------------------------------------------------------------
 if [[ "$SKIP_TESTS" == false ]]; then
   step "Step 3/6: Running Ruff code quality checks..."
   "$SCRIPT_DIR/.venv/bin/ruff" check src tests flows
@@ -151,9 +202,6 @@ else
   warn "Skipping Ruff and Pytest (--skip-tests enabled)."
 fi
 
-# ------------------------------------------------------------------------------
-# Step 5: Run Prefect Orchestrated Pipeline (Trains & Promotes All 8 Artifacts)
-# ------------------------------------------------------------------------------
 if [[ ! -f "models/classification/latest.json" ]] || [[ "$SKIP_TESTS" == false ]]; then
   step "Step 5/6: Running Prefect orchestrated ML pipeline (mode=$MODE)..."
   PREFECT_HOME="${PREFECT_HOME:-/tmp/prefect}" ALPHAFLOW_DATA_MODE="$MODE" "$VENV_PY" -m flows.alphaflow_pipeline --mode "$MODE"
@@ -163,9 +211,6 @@ else
   ok "Ready to serve existing models."
 fi
 
-# ------------------------------------------------------------------------------
-# Step 6: Launch FastAPI + Interactive Live-Demo Dashboard
-# ------------------------------------------------------------------------------
 step "Step 6/6: Starting AlphaFlow FastAPI Server & Live-Demo Dashboard on port $PORT..."
 echo ""
 echo -e "${GREEN}======================================================================${NC}"
@@ -179,7 +224,6 @@ echo ""
 
 export ALPHAFLOW_DATA_MODE="$MODE"
 
-# Automatically open the Live-Demo Dashboard in the default browser once FastAPI is ready
 (
   for _ in $(seq 1 30); do
     if "$VENV_PY" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT}/health', timeout=1)" >/dev/null 2>&1; then
