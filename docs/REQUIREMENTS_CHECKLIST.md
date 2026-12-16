@@ -8,13 +8,13 @@ Submission Deadline: **Friday, 18 December 2026**
 
 ## Domain & Multi-Task ML Coverage
 - [x] Select ONE domain (**Economics & Finance**) and document clearly
-- [x] Classification (next-5-trading-day stock direction, baseline vs improved)
-- [x] Regression (next-5-day return & volatility, baseline vs improved)
+- [x] Classification (next-5-trading-day stock direction, Decision Tree baseline vs Random Forest)
+- [x] Regression (next-5-day return & volatility, Naive/Decision Tree baseline vs Random Forest)
 - [x] Dimensionality Reduction (PCA on stock-return matrix)
-- [x] Recommendation System (content-based stock similarity & risk-profile recommender)
-- [x] Time Series Analysis (KSE-100 index & per-stock return forecasting, naive/ARIMA vs HistGradientBoosting)
-- [x] Clustering (per-stock risk/return clusters & market volatility regimes)
-- [x] Association Rules (Apriori vs FP-Growth on daily market events)
+- [x] Recommendation System (content-based hybrid stock similarity & risk-profile recommender)
+- [x] Time Series Analysis (KSE-100 index & per-stock return forecasting, Naive baseline vs CPU ANN `MLPRegressor`)
+- [x] Clustering (per-stock risk/return clusters & market volatility regimes via K-Means)
+- [x] Association Rules (FP-Growth on daily market & sector events)
 
 ## Objective 1: Build and Deploy ML Models with FastAPI
 - [x] Train ML models across all required tasks with versioned artifacts

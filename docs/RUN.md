@@ -2,6 +2,8 @@
 
 This guide lists the exact commands to set up, test, orchestrate, containerize, and run AlphaFlow from a clean clone (Linux bash or Windows PowerShell).
 
+> **For the Instructor (Dr. Ali Imran Sandhu):** For a 1-command live demo and rubric-by-rubric evaluation checklist, see **[docs/INSTRUCTOR_GUIDE.md](INSTRUCTOR_GUIDE.md)** or simply run `./run_demo.sh` from the repository root.
+
 ---
 
 ## 1. Environment Setup (Python 3.11+)

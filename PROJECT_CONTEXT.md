@@ -1,60 +1,45 @@
 # AlphaFlow — Project Context (Quick Traversal Reference)
 
-> **Purpose:** Compact map of the repository, architecture, modules, endpoints, and stage status so future sessions can navigate immediately without re-scanning all files.
+> **Purpose:** Compact map of the repository, architecture, modules, models, endpoints, and completed stage status for fast traversal.
 
 ---
 
 ## 1. Identity & Constraints
 - **Course:** CS351 Artificial Intelligence (GIKI) — End-to-End ML Deployment & MLOps Pipeline
 - **Domain:** Economics & Finance — Pakistan Stock Exchange (PSX / KSE-100)
-- **Python / Tooling:** Python `>=3.11` (`pandas==2.3.3` pinned `<3.0` for `evidently==0.7.23`); `ruff` (`line-length=100`, `select=["E","F","I","W","UP","B"]`, `ignore=["B008"]`); `pytest` (`testpaths=["tests"]`, `pythonpath=["."]`).
-- **Config:** `src/config.py` (`Settings`, `get_settings()`) loads `.env` (`ALPHAFLOW_DATA_MODE`, `ALPHAFLOW_DATA_DIR`, `ALPHAFLOW_MODELS_DIR`, `PSX_*`, `ALPHAFLOW_TRANSACTION_COST_BPS=25.0`, `DISCORD_WEBHOOK_URL`, `PREFECT_API_URL`, `LOG_LEVEL`).
+- **Python / Tooling:** Python `>=3.11` (`pandas==2.3.3` pinned `<3.0` for `evidently==0.7.23`; `fastapi==0.115.14` + `prefect==3.3.7` conflict-free; 100% CPU-only, zero XGBoost/NVIDIA bloat); `ruff` (`line-length=100`); `pytest` (`testpaths=["tests"]`).
+- **Config:** `src/config.py` (`Settings`, `get_settings()`) loads `.env`.
 
 ---
 
-## 2. Repository & Module Map
+## 2. Active ML Models (All 7 CS351 Tasks — Pure CPU)
+1. **Time Series (`src/models/timeseries.py`):** `NaivePersistence` baseline vs **ANN (`MLPRegressor` + `StandardScaler`)**
+2. **Classification (`src/models/classification.py`):** `DecisionTreeClassifier` baseline vs **Random Forest (`RandomForestClassifier`)**
+3. **Regression (`src/models/regression.py`):** `NaiveMeanBaseline` & `DecisionTreeRegressor` vs **Random Forest (`RandomForestRegressor`)** (5d return & 5d volatility)
+4. **Clustering (`src/models/clustering.py`):** **K-Means** (stock risk/return segments + 3 KSE-100 volatility regimes)
+5. **Dimensionality Reduction (`src/models/pca_reduction.py`):** **PCA** (`n=2` vs `n=10`)
+6. **Association Rules (`src/models/association.py`):** **FP-Growth** (`mlxtend`)
+7. **Recommendation (`src/models/recommendation.py`):** **Hybrid Cosine Similarity** (return correlation + risk/return features, leak-free)
+
+---
+
+## 3. Repository & Module Map
 
 | Area | Path | Key Contents / Entrypoints |
 |---|---|---|
-| **Root** | `CS351_Project/` | `README.md`, `pyproject.toml`, `requirements.txt`, `.env.example`, `.gitignore`, `pending_tasks.md` |
-| **Docs** | `docs/` | `CS351_Project_Statement_ML_Engineering.pdf`, `REQUIREMENTS_CHECKLIST.md`, `PROJECT_DESCRIPTION.md`, `DATA_QUALITY_REPORT.md`, `experiments.md`, `RUN.md`, `figures/*.png` |
-| **Data** | `data/` | `raw/KSE100 200802023.csv`, `sample/` (`kse100_index_sample.csv`, `kse100_stocks_sample.csv`, `constituents_sample.csv`, `sample_metadata.json`), `processed/` (gitignored), `cache/` (gitignored) |
-| **Ingestion** | `src/ingestion/` | `datasource.py` (`DataSource`, `PSXDataSource`, `PyPSXFallbackDataSource`, `CachedOnlyDataSource`, `FallbackChainDataSource`), `historical_csv.py` (`load_historical_kse100_csv`), `validation.py` (`validate_ohlcv`, `assert_ohlcv_valid`, `filter_liquid_universe`), `pipeline.py` (`run_ingestion`, `merge_index_history`), `make_samples.py` |
-| **Features** | `src/features/engineering.py` | `STOCK_FEATURE_COLUMNS` (26 causal features), `INDEX_FEATURE_COLUMNS` (14), `load_datasets()`, `build_index_features()`, `build_stock_features()`, `chronological_embargo_split(..., embargo_days=5)` |
-| **Models (7 Tasks)** | `src/models/` | `timeseries.py`, `classification.py`, `regression.py`, `clustering.py`, `pca_reduction.py`, `association.py`, `recommendation.py` |
-| **Registry & Runner** | `src/models/` | `registry.py` (`save_model_artifact`, `load_latest_model` -> `models/<task>/<UTC_version>/` + `latest.json`), `train_all.py` (`train_all(mode="full"|"sample")`) |
-| **Backtest & Eval** | `src/backtest/engine.py`, `src/evaluation/experiment_logger.py` | `run_backtest()` (walk-forward weekly Top-N vs KSE-100 & random MC), `log_experiment()`, `generate_experiments_markdown()` -> `experiments/results.csv`, `docs/experiments.md` |
-| **FastAPI** | `src/api/` | `main.py` (`create_app`, `app`), `model_store.py` (`ModelStore`, `ALL_TASKS`), `schemas.py` (`DISCLAIMER`, `MODEL_SKILL_NOTE`, Pydantic models), `logging_config.py` (`JsonFormatter`) |
-| **Tests (Offline)** | `tests/` | `test_ingestion.py`, `test_models.py`, `test_api.py` (12 endpoints), `test_ml_checks.py` (Evidently `DataSummaryPreset`, `DataDriftPreset`, metric thresholds) |
-| **Pending Dirs/Files** | — | `flows/` (missing), `Dockerfile` / `.dockerignore` / `docker-compose.yml` (missing), `.github/workflows/*.yml` (only `.gitkeep`), `docs/OBSERVATIONS.md` (missing), Final Report (missing) |
+| **Root** | `CS351_Project/` | `README.md`, `run_demo.sh`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `pyproject.toml`, `requirements.txt`, `.env.example`, `.gitignore` |
+| **Docs** | `docs/` | `INSTRUCTOR_GUIDE.md`, `PROJECT_REPORT.md` (5 Mermaid diagrams), `OBSERVATIONS.md`, `experiments.md`, `DATA_QUALITY_REPORT.md`, `PROJECT_DESCRIPTION.md`, `REQUIREMENTS_CHECKLIST.md`, `RUN.md`, `figures/*.png` |
+| **Data** | `data/` | `raw/KSE100 200802023.csv`, `sample/` (10 stocks + index, committed for offline CI), `processed/` & `cache/` (gitignored) |
+| **Ingestion** | `src/ingestion/` | `datasource.py`, `historical_csv.py`, `validation.py`, `pipeline.py`, `make_samples.py` |
+| **Features** | `src/features/engineering.py` | 26 causal stock features, 14 index features, 5-trading-day chronological embargo split |
+| **Models & Backtest** | `src/models/`, `src/backtest/engine.py` | All 7 ML task modules, `registry.py` (`models/<task>/latest.json`), `train_all.py`, walk-forward backtester |
+| **FastAPI & UI** | `src/api/` | `main.py` (13+ endpoints + `/` investor dashboard), `model_store.py`, `schemas.py`, `logging_config.py`, `static/` (`index.html`, `styles.css`, `app.js` — zero-CDN offline investor UI with investment advisor) |
+| **Prefect Flows** | `flows/` | `alphaflow_pipeline.py` (6 tasks with retries & Evidently gating + `--serve` Mon–Fri schedule), `notifications.py` (Discord webhook) |
+| **CI/CD** | `.github/workflows/` | `ci.yml` (Ruff + Pytest + Evidently), `train.yml` (manual/scheduled training), `cd.yml` (gated Docker build + smoke test + GHCR push) |
+| **Tests (19 Offline)** | `tests/` | `test_ingestion.py`, `test_models.py`, `test_api.py`, `test_flows.py`, `test_ml_checks.py` (Evidently) |
+| **Private Prep** | `study_prep/` *(gitignored)* | `01_DEEP_DIVE_EXPLAINER.md`, `02_PRESENTATION_PITCH_SCRIPT.md`, `03_INSTRUCTOR_QA_CHEATSHEET.md` |
 
 ---
 
-## 3. End-to-End Data & Execution Flow
-1. **Ingest:** `python -m src.ingestion.pipeline --workers 4` (or `--offline`) -> `data/processed/` (`kse100_index.parquet`, `kse100_stocks.parquet`, `constituents.csv`, `ingestion_metadata.json`).
-2. **Sample:** `python -m src.ingestion.make_samples` -> `data/sample/` (10 bellwether stocks + KSE-100 index, ~3 years, committed to Git for offline CI).
-3. **Train:** `python -m src.models.train_all --mode sample` (or `--mode full`) -> trains all 7 tasks + backtest -> saves `models/<task>/latest.json` (8 tasks in `ALL_TASKS`: `timeseries`, `classification`, `regression`, `clustering`, `pca`, `association`, `recommendation`, `backtest`) + `experiments/results.csv` + `docs/experiments.md`.
-4. **Serve:** `uvicorn src.api.main:app --host 127.0.0.1 --port 8000` -> `ModelStore` auto-detects `full` vs `sample` mode, loads `models/<task>/latest.json`, returns HTTP `503` if missing.
-5. **Verify:** `ruff check src tests` and `pytest -v` (all offline on `data/sample/`).
-
----
-
-## 4. FastAPI Endpoints (`src/api/main.py`)
-- `GET /health` — status (`ok` / `degraded`), `data_mode`, `loaded_models`, `missing_models`
-- `GET /data/status` — dataset row counts, symbols, date ranges
-- `POST /predict/direction` — JSON (`symbol` or explicit `StockFeaturePayload`)
-- `POST /predict/return` — numeric `StockFeaturePayload`
-- `POST /predict/direction/batch` — CSV file upload (`symbol` or feature columns)
-- `GET /forecast/{symbol}?horizon=5` — index (`KSE100`) or stock forecast
-- `GET /segments/{symbol}` — clustering risk/return segment
-- `GET /similar-stocks/{symbol}?top_n=5` — content-based peer similarity
-- `POST /recommend` — risk-profile portfolio recommendations (`conservative|moderate|aggressive`)
-- `GET /rules?limit=20&lead_lag_only=false` — market/sector association rules
-- `GET /signals/top?n=10` — top ranked latest signals (includes `model_skill_note`)
-- `GET /backtest/summary` — walk-forward backtest & benchmark diagnostics
-
----
-
-## 5. Stage Progress
-- **Done:** Stage 1 (Ingestion/Validation/EDA), Stage 2 (7 ML Tasks + Backtest + Experiments), Stage 3 (FastAPI + Offline API & Evidently ML Tests).
-- **Pending:** Stage 4 (Prefect + Discord webhook), Stage 5 (Dockerfile + optional Compose + GitHub Actions CI/train/CD), Stage 6 (`docs/OBSERVATIONS.md` + Final Report with Mermaid diagrams + `docs/RUN.md` updates). See `pending_tasks.md` for details.
+## 4. Stage Progress
+- **All Stages 1–6 Complete & Verified:** `ruff check src tests flows` (0 errors), `pytest -v` (19/19 passed offline), auto-opening `./run_demo.sh` launcher ready.

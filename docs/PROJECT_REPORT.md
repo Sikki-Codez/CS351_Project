@@ -31,20 +31,20 @@ All models are evaluated with a **5-trading-day chronological embargo split** to
 
 ## 2. ML Experiments & Baseline-vs-Improved Comparison
 
-All experiments are logged automatically to `experiments/results.csv` and summarized in [docs/experiments.md](experiments.md).
+All experiments are logged automatically to `experiments/results.csv` and summarized in [docs/experiments.md](experiments.md) (metrics below from offline reproducible `sample` mode; run `python -m src.models.train_all --mode full` after live PSX ingestion for full 100-stock history).
 
-| Task Family | Baseline Model | Improved / Winner Model | Metric | Baseline Test | Winner Test | Verdict |
+| Task Family | Baseline Model | Improved / Winner Model | Metric | Baseline Test | Improved Test | Verdict |
 |---|---|---|---|---:|---:|---|
-| Time Series (KSE-100) | NaivePersistence / ARIMA(1,0,1) | HistGradientBoostingRegressor (CPU) | Daily Return RMSE | 0.0144 / 0.0146 | **~0.0143** | Slight gain; near random walk |
-| Classification (5d Dir) | LogisticRegression | RandomForest / HistGBClassifier (CPU) | ROC-AUC | 0.5104 | **~0.51** | Near chance (~0.51) |
-| Regression (5d Return) | NaiveMeanBaseline | Ridge / HistGradientBoosting | Test RMSE (OOS $R^2$) | **0.0567** (-0.002) | 0.0571–0.0577 (<0) | Naive mean wins on raw returns |
-| Regression (5d Volatility) | NaiveMeanBaseline | HistGradientBoosting | Test RMSE (OOS $R^2$) | 0.2384 (0.000) | **0.1959** (**+0.325**) | Strong genuine predictability |
-| Clustering (Stocks) | KMeans (k=2) | KMeans (k=3) | Silhouette | 0.2712 | **0.2759** | Clear risk/return tiers |
-| Clustering (Regimes) | KMeans (k=3) | GaussianMixture (k=3) | Silhouette | 0.4178 | **0.4893** | Clean volatility regime separation |
-| Dim. Reduction (PCA) | PCA (n=2) | PCA (n=10) | Explained Variance | 36.26% | **50.50%** | 10 factors capture >50% variance |
-| Association Rules | Apriori (67.8 ms) | FP-Growth (166.6 ms) | Rule Equivalence | 100% identical | 100% identical | Verified identical rule sets |
-| Recommendation | FeatureCosineOnly | HybridCorrFeatureSim | Same-Sector Prec@5 | 0.0909 | **0.2078** | >2.2× gain (leak-free) |
-| Walk-Forward Backtest | KSE-100 Buy & Hold | Top-10 Net (25 bps) | Total Return (Sharpe) | **+28.81%** (**1.02**) | +21.01% (0.50) | Does not beat B&H net of fees |
+| **Time Series (KSE-100)** | `NaivePersistence` | **ANN (`MLPRegressor`)** | Daily Return RMSE | **0.0082** | 0.0092 | Daily index returns are near random walk |
+| **Classification (5d Dir)** | `DecisionTreeClassifier` | **Random Forest** (`RandomForestClassifier`) | Test ROC-AUC (Val) | 0.5112 (0.4498) | 0.4749 (**0.5089** val) | Near chance (~0.50); RF wins val selection |
+| **Regression (5d Return)** | `NaiveMeanBaseline` / `DecisionTreeRegressor` | **Random Forest** (`RandomForestRegressor`) | Test RMSE | **0.0389** / 0.0415 | 0.0407 | RF beats Decision Tree; Naive mean wins raw returns |
+| **Regression (5d Volatility)** | `NaiveMeanBaseline` / `DecisionTreeRegressor` | **Random Forest** (`RandomForestRegressor`) | Test RMSE | 0.1577 / 0.1522 | **0.1474** | RF beats both Naive & Decision Tree on volatility |
+| **Clustering (Stocks)** | `KMeans(k=2)` | **K-Means** (optimal `k`) | Silhouette | 0.4354 | **0.4354** | Clean separation of risk/return stock tiers |
+| **Clustering (Regimes)** | — | **K-Means (`k=3`)** | Silhouette | — | **0.4231** | Separates Calm, Normal & High-Stress regimes |
+| **Dim. Reduction (PCA)** | `PCA(n=2)` | **PCA (`n=10`)** | Explained Variance | 60.95% | **100.00%** *(50.5% full)* | Captures dominant cross-sectional market factors |
+| **Association Rules** | — | **FP-Growth** | Runtime (ms) | — | **8.18 ms** | Fast mining of recurring sector/index patterns |
+| **Recommendation** | `FeatureCosineOnly` | **Hybrid Cosine Similarity** | Same-Sector Prec@5 | 0.1800 | **0.2000** *(0.208 full)* | Leak-free improvement without using sector labels |
+| **Walk-Forward Backtest** | KSE-100 Buy & Hold | Top-N Net (25 bps) | Total Return (Sharpe) | **-1.49%** (**-0.28**) | -12.62% (-1.53) | Honest result: turnover fees hurt active switching |
 
 ---
 
@@ -179,9 +179,9 @@ flowchart TD
 ## 8. Final Observations, Limitations & Future Work
 
 ### Key Observations
-- **Volatility is predictable; short-term price direction is near-random:** HistGradientBoosting achieved `+32.47%` out-of-sample $R^2$ on 5-day volatility, whereas 5-day direction classification hovered at `~0.51` ROC-AUC and return regression had negative OOS $R^2$.
-- **Engineering rigor prevents false confidence:** Enforcing a 5-day embargo gap, excluding unadjusted stock splits, modeling 25 bps trading costs, and comparing against passive buy-and-hold revealed that gross alpha (`+53.19%`) disappears net of turnover costs (`+21.01%` vs `+28.81%` KSE-100 buy-and-hold).
-- **MLOps automation ensures reproducibility:** Combining frozen `data/sample/` fixtures, Evidently quality gates, Prefect retries, Docker multi-stage builds, and GitHub Actions CI/CD makes the entire system reproducible from a clean clone in minutes.
+- **Volatility is far more predictable than short-term price direction:** `RandomForestRegressor` consistently outperformed both `NaiveMeanBaseline` and `DecisionTreeRegressor` on 5-day volatility RMSE (`0.1474` vs `0.1522` / `0.1577`), whereas 5-day direction classification hovered near chance (`~0.50` ROC-AUC) and daily KSE-100 forecasting remained close to naive persistence.
+- **Engineering rigor prevents false confidence:** Enforcing a 5-day embargo gap, excluding unadjusted stock splits, modeling 25 bps trading costs, and comparing against passive buy-and-hold shows honestly that high-turnover weekly switching does not beat passive KSE-100 buy-and-hold net of fees.
+- **MLOps automation ensures reproducibility:** Combining frozen `data/sample/` fixtures, pure-CPU models, Evidently quality gates, Prefect retries, Docker multi-stage builds, and GitHub Actions CI/CD makes the entire system reproducible from a clean clone in minutes.
 
 ### Limitations
 1. **Survivorship Bias:** Today's KSE-100 constituent list (Dec 2026) is applied historically back to 2016; delisted or demoted firms are absent.

@@ -94,7 +94,7 @@ def train_all(
         stocks_df, mode=mode, models_dir=models_dir, results_csv=res_csv, save_plots=do_plots
     )
 
-    logger.info("[6/8] Mining Association Rules (Apriori vs FP-Growth)...")
+    logger.info("[6/8] Mining Association Rules (FP-Growth)...")
     outputs["association"] = association.train(
         stocks_df,
         index_df,

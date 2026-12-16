@@ -268,7 +268,7 @@ def generate_experiments_markdown(
             "- `clustering_stock_segments.png` — KMeans silhouette & stock risk-return clusters",
             "- `clustering_market_regimes.png` — KSE-100 volatility regime timeline",
             "- `pca_stock_factors.png` — PCA explained variance & 2D sector factor projection",
-            "- `association_rules_comparison.png` — Apriori vs FP-Growth runtime & top lift rules",
+            "- `association_rules_comparison.png` — FP-Growth top lift market & sector rules",
             "- `backtest_equity_curve.png` — Walk-forward top-N ranker vs KSE-100 buy-and-hold",
             "",
         ]

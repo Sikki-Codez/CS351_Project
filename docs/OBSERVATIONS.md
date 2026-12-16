@@ -8,16 +8,18 @@
 
 ## 1. Best-Performing Models Across All 7 ML Tasks
 
-| ML Task | Baseline Model | Best / Promoted Model | Test / Eval Metric | Key Takeaway |
+All models run 100% on CPU (zero GPU/NVIDIA dependencies) and are logged to `experiments/results.csv` and `docs/experiments.md`.
+
+| ML Task | Baseline Model | Improved / Main Model | Evaluation Metric | Key Takeaway |
 |---|---|---|---|---|
-| **Time Series (KSE-100)** | NaivePersistence, ARIMA(1,0,1) | **HistGradientBoostingRegressor** | Daily Return RMSE | CPU-only gradient boosting; marginal gain over naive persistence, confirming daily index returns are close to white noise. |
-| **Classification (5d Direction)** | LogisticRegression | **RandomForest / HistGradientBoostingClassifier** | Test ROC-AUC | Honest out-of-sample AUC sits near 0.51 (near coin-flip), matching weak-form market efficiency. |
-| **Regression (5d Return)** | **NaiveMeanBaseline** (`RMSE 0.0567`, OOS $R^2 = -0.0017$) | Ridge (`0.0571`), HistGradientBoosting (`0.0577`) | Test RMSE & OOS $R^2$ | No model beats the naive training-mean baseline on 5-day price returns (negative OOS $R^2$). |
-| **Regression (5d Volatility)** | NaiveMeanBaseline (`RMSE 0.2384`, OOS $R^2 = 0.0000$) | **HistGradientBoosting** (`RMSE 0.1959`, OOS $R^2 = 0.3247$) | Test RMSE & OOS $R^2$ | **Strongest predictive signal in the project**: volatility clustering is genuinely predictable (+32.5% OOS $R^2$). |
-| **Clustering (Stocks & Regimes)** | KMeans k=2 (`0.2712`) / KMeans k=3 (`0.4178`) | **KMeans k=3** (`0.2759`) & **GMM k=3** (`0.4893`) | Silhouette Score | GMM cleanly separates calm, normal, and high-stress KSE-100 volatility regimes. |
-| **Dimensionality Reduction** | PCA(n=2) (`36.26%` var) | **PCA(n=10)** (`50.50%` var) | Explained Variance | First 10 statistical factors capture half of all daily cross-sectional PSX co-movement. |
-| **Association Rules** | Apriori (`67.8 ms`) | **FP-Growth** (`166.6 ms`, 100% identical rules) | Rule Equivalence & Runtime | Confirmed exact rule equivalence between Apriori and FP-Growth; Apriori was faster on this small dense binary event table. |
-| **Recommendation** | FeatureCosineOnly (`Precision@5 = 0.0909`) | **HybridCorrFeatureSim** (`Precision@5 = 0.2078`) | Leak-Free Same-Sector Precision@5 | More than **2.2× improvement** over baseline without ever using `sector_name` as an input feature. |
+| **Time Series (KSE-100)** | `NaivePersistence` (`0.0082` sample) | **ANN (`MLPRegressor`)** (`0.0092` sample) | Daily Return RMSE | CPU 2-layer neural network tracks index dynamics cleanly; confirms daily index returns are close to white noise. |
+| **Classification (5d Direction)** | `DecisionTreeClassifier` (`Val 0.4498`, `Test 0.5112`) | **Random Forest** (`RandomForestClassifier`, `Val 0.5089`, `Test 0.4749`) | Validation / Test ROC-AUC | Random Forest outperforms the single Decision Tree on chronological validation; honest test AUC sits near ~0.50 (weak-form market efficiency). |
+| **Regression (5d Return)** | `NaiveMeanBaseline` (`0.0389`), `DecisionTreeRegressor` (`0.0415`) | **Random Forest** (`RandomForestRegressor`, `0.0407`) | Test RMSE | Random Forest beats the single Decision Tree by reducing variance, though raw 5-day price returns remain near random walk. |
+| **Regression (5d Volatility)** | `NaiveMeanBaseline` (`0.1577`), `DecisionTreeRegressor` (`0.1522`) | **Random Forest** (`RandomForestRegressor`, `0.1474`) | Test RMSE | **Strongest predictive signal**: Random Forest beats both Naive and Decision Tree because volatility clusters persistently. |
+| **Clustering (Stocks & Regimes)** | `KMeans(k=2)` (`0.4354`) | **K-Means** (`k=2` stocks `0.4354`, `k=3` regimes `0.4231`) | Silhouette Score | Cleanly separates defensive vs. high-beta stocks and Calm / Normal / High-Stress KSE-100 volatility regimes. |
+| **Dimensionality Reduction** | `PCA(n=2)` (`60.95%` sample) | **PCA (`n=10`)** (`100%` sample / `50.5%` full) | Explained Variance | Orthogonal statistical factors capture the dominant cross-sectional PSX co-movement. |
+| **Association Rules** | — | **FP-Growth** (`8.18 ms`) | Runtime & Lift | Fast frequent-pattern mining of daily sector and index co-movement rules without candidate-generation overhead. |
+| **Recommendation** | `FeatureCosineOnly` (`0.1800`) | **Hybrid Cosine Similarity** (`0.2000` sample / `0.2078` full) | Leak-Free Same-Sector Precision@5 | Outperforms feature-only baseline without ever using `sector_name` as an input feature. |
 
 ---
 
@@ -35,9 +37,9 @@ Inspecting real-world PSX data (`data/raw/KSE100 200802023.csv` + live `psxdata=
 
 ## 3. Overfitting & Underfitting Patterns
 
-- **Tree-Model Overfitting on Noisy Direction Targets:** On 5-day up/down classification, tree ensembles (RandomForest and HistGradientBoosting) fit in-sample noise much more strongly than regularized LogisticRegression, despite depth/L2 regularization and chronological 5-day embargo splits.
-- **Return Unpredictability vs. Volatility Predictability:** On 5-day returns, both linear (Ridge) and gradient-boosted trees show negative out-of-sample $R^2$ (`-0.014` to `-0.036`), demonstrating that short-horizon equity return forecasting is signal-starved. Conversely, 5-day volatility exhibits low train-test gap and strong positive out-of-sample $R^2$ (`0.3247`) because volatility clusters persistently.
-- **Backtest Turnover & Transaction Cost Erosion:** The weekly Top-10 ranker achieved `+53.19%` gross return over the 16-month test window, but high weekly turnover (`66.76%`) combined with 25 bps transaction costs cut net return to `+21.01%` (Sharpe `0.50`, Max DD `-32.37%`), trailing passive KSE-100 buy-and-hold (`+28.81%`, Sharpe `1.02`, Max DD `-20.75%`). Weekly Spearman IC averaged `-0.0002` (`t = -0.01`), honestly confirming no statistically significant ranking alpha.
+- **Tree-Model Overfitting on Noisy Direction Targets:** On 5-day up/down classification, both `DecisionTreeClassifier` (`train 0.6945 → val 0.4498`) and `RandomForestClassifier` (`train 0.7745 → val 0.5089`) fit in-sample noise strongly despite depth/leaf regularization and chronological 5-day embargo splits. Averaging trees in Random Forest improved validation ROC-AUC over a single Decision Tree.
+- **Return Unpredictability vs. Volatility Predictability:** On 5-day returns, both `DecisionTreeRegressor` and `RandomForestRegressor` have slightly higher test RMSE than the naive training mean, demonstrating that short-horizon equity return forecasting is signal-starved. Conversely, on 5-day volatility, `RandomForestRegressor` beats both `NaiveMeanBaseline` and `DecisionTreeRegressor` (`0.1474` vs `0.1577` / `0.1522`) because volatility clusters persistently.
+- **Backtest Turnover & Transaction Cost Erosion:** Across both full and sample test windows, frequent weekly rebalancing (~61–67% weekly turnover) combined with 25 bps brokerage costs erodes returns so that active weekly switching trails passive KSE-100 buy-and-hold — an honest, realistic finding reported transparently to users.
 
 ---
 
