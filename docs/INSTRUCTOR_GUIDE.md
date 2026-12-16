@@ -20,7 +20,7 @@ cd CS351_Project
 What `./run_demo.sh` automatically executes in sequence:
 1. Creates `.venv` and installs pinned CPU-only dependencies (`requirements.txt`).
 2. Runs **Ruff** code quality checks (`ruff check src tests flows`).
-3. Runs all **19 offline Pytest tests** — ingestion/validation, all 7 ML tasks, FastAPI endpoints, Prefect orchestration flow, and **Evidently** automated ML quality gates (`tests/test_ml_checks.py`).
+3. Runs all **20 offline Pytest tests** — ingestion/validation (including `PSXDataReader`), all 7 ML tasks, FastAPI endpoints, Prefect orchestration flow, and **Evidently** automated ML quality gates (`tests/test_ml_checks.py`).
 4. Runs the **Prefect orchestrated pipeline** (`flows/alphaflow_pipeline.py`) to train, gate, and promote all 8 versioned artifacts under `models/<task>/latest.json`.
 5. Starts **FastAPI** on `http://127.0.0.1:8000` and automatically opens the **Investor-Friendly Dashboard** in the browser.
 
@@ -30,12 +30,12 @@ What `./run_demo.sh` automatically executes in sequence:
 
 ## 2. Live Web Views to Inspect
 
-- **Investor-Friendly Dashboard:** `http://127.0.0.1:8000/`
-  - **"Where Should I Invest Today?"** — Choose an investing style (*Safe & Steady*, *Balanced Growth*, *High Growth*), set a PKR budget, exclude current holdings, and receive tailored stock picks with PKR allocations and share estimates.
-  - **Today's Top Opportunities** — Ranked KSE-100 stocks + honest historical track record vs. KSE-100 Buy & Hold.
-  - **Check Any Stock** — 5-day outlook, risk profile, interactive SVG price forecast chart (5/10/15 days), and similar peer stocks.
-  - **PSX Market Trends** — KSE-100 10-day forecast + plain-English FP-Growth sector/market patterns.
-  - **Check My Watchlist** — Batch CSV upload (with 1-click *Download Example Watchlist*) + plain-English *What-If Scenario Calculator*.
+- **Beginner-Friendly Stock Dashboard:** `http://127.0.0.1:8000/` *(zero jargon, zero hardcoded fake values, live PSX prices)*
+  - **"Where Should I Invest?"** — Choose comfort level (*Play It Safe*, *Balanced*, *Go for Growth*), optionally enter any PKR budget to calculate real share counts, and exclude companies you already own.
+  - **Today's Top Stocks** — Active KSE-100 companies with real latest PSX share prices, next-week outlook, price stability, and an honest past reality check.
+  - **Explore a Company** — Next-week outlook, company style, price stability, interactive SVG trend chart (5/10/15 days), and similar companies to compare.
+  - **Overall Market (KSE-100)** — KSE-100 10-day market trend + plain-English industry co-movement patterns.
+  - **Check a Stock List & What-If** — Batch CSV upload (with 1-click *Download Example CSV*) + plain-English *What-If Scenario Tester*.
 - **Interactive Swagger / OpenAPI Docs:** `http://127.0.0.1:8000/docs`
 - **Health Endpoint:** `http://127.0.0.1:8000/health`
 

@@ -54,7 +54,7 @@ All experiments are logged automatically to `experiments/results.csv` and summar
 flowchart TB
     subgraph Sources["Market Data Sources"]
         CSV["Historical KSE-100 CSV\n(2008-2023)"]
-        PSX["Live PSX API\n(psxdata + fallback cache)"]
+        PSX["Live PSX Data Portal\n(psx-data-reader + fallback cache)"]
     end
 
     subgraph DataLayer["Stage 1: Data & Feature Layer"]

@@ -13,5 +13,5 @@
 - [x] **Stage 6 (Observations & Final Report):** `docs/OBSERVATIONS.md`, `docs/PROJECT_REPORT.md` (with all 5 Mermaid diagrams), updated `docs/RUN.md`, `README.md`, and one-command demo launcher `run_demo.sh`.
 
 ## Verification & Submission Status
-- [x] Verified `ruff check src tests flows` (0 issues) and `pytest -v` (19/19 passed offline: ingestion, 5 core ML algorithms across 7 tasks, 13+ FastAPI endpoints + dashboard, Prefect 6-task flow, Evidently integrity/drift/threshold gates).
+- [x] Verified `ruff check src tests flows` (0 issues) and `pytest -v` (20/20 passed offline: `psx-data-reader` & ingestion, 7 ML tasks, FastAPI endpoints + beginner dashboard, Prefect 6-task flow, Evidently integrity/drift/threshold gates).
 - [ ] Optional: Set `DISCORD_WEBHOOK_URL` in `.env` / GitHub Secrets to demo live Discord alerts.

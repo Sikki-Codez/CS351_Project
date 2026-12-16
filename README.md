@@ -10,7 +10,7 @@
 
 ## Overview
 
-AlphaFlow ingests historical KSE-100 index records (2008–2023) and merges them with live end-of-day Pakistan Stock Exchange (PSX) market data for KSE-100 constituents. All seven required ML task families are unified in a single stock-market workflow:
+AlphaFlow ingests historical KSE-100 index records (2008–2023) and merges them with live end-of-day Pakistan Stock Exchange (PSX) market data via our integrated **`psx-data-reader`** (`src/ingestion/psx_reader.py`, adapted from `Sel68/kse-100-alpha/psx-data-reader` with PSX Data Portal `X-Req-Id` token support). All seven required ML task families are unified in a single stock-market workflow:
 
 1. **Time Series Forecasting** — KSE-100 index & per-stock return forecasting (Naive baseline vs CPU ANN `MLPRegressor`)
 2. **Classification** — Next-5-trading-day direction (Decision Tree baseline vs Random Forest)
