@@ -144,6 +144,66 @@ class PSXDataSource(DataSource):
         return self._load_or_fetch(f"quote_{sym}", lambda: psxdata.quote(sym))
 
 
+class PSXDataReaderSource(PSXDataSource):
+    """Primary live PSX DataSource powered by the integrated `psx-data-reader` module.
+
+    Fetches official live OHLCV history, symbols, and index constituents directly from
+    `https://dps.psx.com.pk` with disk Parquet caching, retries, and polite throttling.
+    """
+
+    def __init__(
+        self,
+        cache_dir: Path,
+        request_delay: float = 0.25,
+        max_retries: int = 3,
+        backoff_factor: float = 2.0,
+        cache_ttl_hours: float = 12.0,
+    ) -> None:
+        super().__init__(
+            cache_dir=cache_dir,
+            request_delay=request_delay,
+            max_retries=max_retries,
+            backoff_factor=backoff_factor,
+            cache_ttl_hours=cache_ttl_hours,
+        )
+        from src.ingestion.psx_reader import PSXDataReader
+
+        self._reader = PSXDataReader()
+
+    def get_index_constituents(self, index_name: str = "KSE100") -> pd.DataFrame:
+        return self._load_or_fetch(
+            f"index_{index_name.upper()}",
+            lambda: self._reader.index_constituents(index_name.upper()),
+        )
+
+    def get_symbol_metadata(self) -> pd.DataFrame:
+        return self._load_or_fetch("psx_symbols", self._reader.tickers)
+
+    def get_stock_history(
+        self,
+        symbol: str,
+        start: str | None = None,
+        end: str | None = None,
+    ) -> pd.DataFrame:
+        from datetime import date
+
+        sym = symbol.upper().strip()
+        start_dt = pd.to_datetime(start).date() if start else date(2016, 1, 1)
+        end_dt = pd.to_datetime(end).date() if end else date.today()
+        return self._load_or_fetch(
+            f"history_{sym}",
+            lambda: self._reader.stocks(sym, start=start_dt, end=end_dt),
+        )
+
+    def get_quote(self, symbol: str) -> pd.DataFrame:
+        from datetime import date, timedelta
+
+        sym = symbol.upper().strip()
+        today = date.today()
+        recent = self._reader.stocks(sym, start=today - timedelta(days=14), end=today)
+        return recent.tail(1).reset_index(drop=True)
+
+
 class PyPSXFallbackDataSource(DataSource):
     """Fallback DataSource adapter for `pypsx` / `pypsx-toolkit` (optional dependency).
 

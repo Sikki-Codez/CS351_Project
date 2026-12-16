@@ -30,7 +30,7 @@
 | **Root** | `CS351_Project/` | `README.md`, `run_demo.sh`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `pyproject.toml`, `requirements.txt`, `.env.example`, `.gitignore` |
 | **Docs** | `docs/` | `INSTRUCTOR_GUIDE.md`, `PROJECT_REPORT.md` (5 Mermaid diagrams), `OBSERVATIONS.md`, `experiments.md`, `DATA_QUALITY_REPORT.md`, `PROJECT_DESCRIPTION.md`, `REQUIREMENTS_CHECKLIST.md`, `RUN.md`, `figures/*.png` |
 | **Data** | `data/` | `raw/KSE100 200802023.csv`, `sample/` (10 stocks + index, committed for offline CI), `processed/` & `cache/` (gitignored) |
-| **Ingestion** | `src/ingestion/` | `datasource.py`, `historical_csv.py`, `validation.py`, `pipeline.py`, `make_samples.py` |
+| **Ingestion** | `src/ingestion/` | `psx_reader.py` (`PSXDataReader` adapted from `psx-data-reader` for live `dps.psx.com.pk`), `datasource.py` (`PSXDataReaderSource` primary + `PSXDataSource` & cache fallbacks), `historical_csv.py`, `validation.py`, `pipeline.py`, `make_samples.py` |
 | **Features** | `src/features/engineering.py` | 26 causal stock features, 14 index features, 5-trading-day chronological embargo split |
 | **Models & Backtest** | `src/models/`, `src/backtest/engine.py` | All 7 ML task modules, `registry.py` (`models/<task>/latest.json`), `train_all.py`, walk-forward backtester |
 | **FastAPI & UI** | `src/api/` | `main.py` (13+ endpoints + `/` investor dashboard), `model_store.py`, `schemas.py`, `logging_config.py`, `static/` (`index.html`, `styles.css`, `app.js` — zero-CDN offline investor UI with investment advisor) |

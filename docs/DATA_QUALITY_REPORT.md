@@ -18,10 +18,10 @@ Before building the ingestion pipeline, we probed `psxdata==1.2.0` directly agai
 
 ### Reliability & Fallback Architecture
 - Implemented a pluggable `DataSource` ABC (`src/ingestion/datasource.py`):
-  - **`PSXDataSource`** (primary): wraps `psxdata==1.2.0` with polite rate limiting (`PSX_REQUEST_DELAY_SECONDS=0.5`), exponential backoff retries (`PSX_MAX_RETRIES=3`), and local Parquet disk caching (`data/cache/`, TTL 12h).
-  - **`PyPSXFallbackDataSource`**: drop-in adapter for `pypsx` / `pypsx-toolkit` if installed.
+  - **`PSXDataReaderSource`** (primary): wraps our integrated `psx-data-reader` (`src/ingestion/psx_reader.py`, adapted from `Sel68/kse-100-alpha/psx-data-reader` with PSX Data Portal `X-Req-Id` token support) to fetch live OHLCV history, symbols, and index constituents directly from `https://dps.psx.com.pk`, backed by local Parquet disk caching (`data/cache/`, TTL 12h) and retries.
+  - **`PSXDataSource`** (secondary fallback): wraps `psxdata==1.2.0` with polite rate limiting (`PSX_REQUEST_DELAY_SECONDS=0.5`) and exponential backoff retries.
   - **`CachedOnlyDataSource`**: strictly offline reader for cached Parquet files.
-  - **`FallbackChainDataSource`**: tries primary and falls back automatically to offline cache.
+  - **`FallbackChainDataSource`**: tries `PSXDataReaderSource` → `PSXDataSource` → `CachedOnlyDataSource` automatically.
 - **Rate-limit behavior:** With 4 concurrent workers and 0.5s polite pacing, all 100 KSE-100 constituents downloaded with **0 failures** and no HTTP 429 blocks.
 
 ---

@@ -103,6 +103,27 @@ body {
   background: var(--green);
 }
 
+/* 10-Second Beginner Guide Strip */
+.guide-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.guide-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.guide-pill strong {
+  color: var(--brand-dark);
+}
+
 /* Hero Investment Advisor */
 .advisor-hero {
   background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);

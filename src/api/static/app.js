@@ -1,29 +1,58 @@
-/* AlphaFlow Investor-Friendly Dashboard (100% offline-capable, zero jargon) */
+/* AlphaFlow Beginner-Friendly Dashboard (Zero jargon, zero hardcoded fake values, 100% live backend data) */
 
 const $ = (id) => document.getElementById(id);
 
 const fmtPct = (v, signed = false) => {
-  if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "N/A";
   const pct = (Number(v) * 100).toFixed(2);
   return signed && Number(v) > 0 ? `+${pct}%` : `${pct}%`;
 };
 
 const fmtPKR = (v) =>
   v === null || v === undefined || Number.isNaN(Number(v))
-    ? "—"
-    : `PKR ${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+    ? "N/A"
+    : `PKR ${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const riskBadge = (vol) => {
-  const v = Number(vol || 0);
-  if (v < 0.28) return `<span class="badge low">Low Risk</span>`;
-  if (v < 0.42) return `<span class="badge med">Moderate Risk</span>`;
-  return `<span class="badge high">Higher Risk</span>`;
-};
+function stabilityBadge(vol) {
+  if (vol === null || vol === undefined || Number.isNaN(Number(vol))) {
+    return `<span class="badge low">N/A</span>`;
+  }
+  const v = Number(vol);
+  if (v < 0.28) return `<span class="badge low">Calm &amp; Steady</span>`;
+  if (v < 0.42) return `<span class="badge med">Moderate Swings</span>`;
+  return `<span class="badge high">Big Swings</span>`;
+}
+
+function stabilityText(vol) {
+  if (vol === null || vol === undefined || Number.isNaN(Number(vol))) return "N/A";
+  const v = Number(vol);
+  if (v < 0.28) return "Calm & Steady";
+  if (v < 0.42) return "Moderate Swings";
+  return "Big Swings";
+}
 
 const STYLE_LABELS = {
-  conservative: "Safe & Steady",
-  moderate: "Balanced Growth",
-  aggressive: "High Growth",
+  conservative: "Play It Safe",
+  moderate: "Balanced",
+  aggressive: "Go for Growth",
+};
+
+const SECTOR_SHORT_MAP = {
+  COMM: "Commercial Banks",
+  OIL: "Oil & Gas Exploration",
+  CEME: "Cement",
+  FERT: "Fertilizer",
+  POWE: "Power Generation",
+  TECH: "Technology & Communication",
+  PHAR: "Pharmaceuticals",
+  TEXT: "Textile",
+  AUTO: "Automobile",
+  FOOD: "Food & Personal Care",
+  CHEM: "Chemicals",
+  INVE: "Investment Banks",
+  INSU: "Insurance",
+  REFI: "Refinery",
+  ENGG: "Engineering",
 };
 
 let allSignalsBySymbol = {};
@@ -50,28 +79,22 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-/* Budget quick-select chips */
-document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    $("adv-budget").value = chip.dataset.budget;
-    loadInvestmentSuggestions();
-  });
-});
-
-/* Render clean SVG price projection chart */
-function renderPriceChart(title, points) {
-  if (!points || !points.length) return `<div class="muted">No forecast data available.</div>`;
+/* Clean inline SVG Price Trend Chart */
+function renderPriceChart(title, points, unitLabel = "PKR") {
+  if (!points || !points.length) {
+    return `<div class="muted">No trend data available for this selection.</div>`;
+  }
   const prices = points.map((p) => Number(p.predicted_close));
   const minP = Math.min(...prices);
   const maxP = Math.max(...prices);
-  const pad = (maxP - minP) * 0.18 || Math.max(1, minP * 0.01);
+  const pad = (maxP - minP) * 0.2 || Math.max(1, minP * 0.01);
   const lo = minP - pad;
   const hi = maxP + pad;
   const W = 640;
   const H = 200;
 
   const coords = points.map((p, i) => {
-    const x = 62 + (i / Math.max(1, points.length - 1)) * (W - 86);
+    const x = 68 + (i / Math.max(1, points.length - 1)) * (W - 92);
     const y = H - 32 - ((Number(p.predicted_close) - lo) / (hi - lo)) * (H - 54);
     return { x, y, ...p };
   });
@@ -80,15 +103,16 @@ function renderPriceChart(title, points) {
   const areaPts = `${coords[0].x.toFixed(1)},${H - 32} ${linePts} ${coords[coords.length - 1].x.toFixed(1)},${H - 32}`;
   const startP = prices[0];
   const endP = prices[prices.length - 1];
-  const changePct = startP > 0 ? (endP - startP) / startP : 0;
-  const strokeColor = changePct >= 0 ? "#0f766e" : "#b91c1c";
-  const fillColor = changePct >= 0 ? "rgba(20, 184, 166, 0.14)" : "rgba(239, 68, 68, 0.12)";
+  const isUp = endP >= startP;
+  const strokeColor = isUp ? "#0f766e" : "#b91c1c";
+  const fillColor = isUp ? "rgba(20, 184, 166, 0.14)" : "rgba(239, 68, 68, 0.12)";
+  const trendLabel = isUp ? "Upward Trend ▲" : "Slight Dip ▼";
 
   const dots = coords
     .map(
       (c) =>
         `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="${strokeColor}">
-          <title>${c.date}: ${Number(c.predicted_close).toLocaleString()}</title>
+          <title>${c.date}: ${Number(c.predicted_close).toLocaleString()} ${unitLabel}</title>
         </circle>`
     )
     .join("");
@@ -96,15 +120,15 @@ function renderPriceChart(title, points) {
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
       <strong>${title}</strong>
-      <span class="${changePct >= 0 ? "pos" : "neg"}">
-        Projected Change: ${fmtPct(changePct, true)} (${Number(startP).toLocaleString()} → ${Number(endP).toLocaleString()})
+      <span class="${isUp ? "pos" : "neg"}">
+        ${trendLabel} (${Number(startP).toLocaleString()} → ${Number(endP).toLocaleString()} ${unitLabel})
       </span>
     </div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
-      <line x1="62" y1="${H - 32}" x2="${W - 20}" y2="${H - 32}" stroke="#cbd5e1" stroke-width="1" />
+      <line x1="68" y1="${H - 32}" x2="${W - 20}" y2="${H - 32}" stroke="#cbd5e1" stroke-width="1" />
       <text x="6" y="26" fill="#64748b" font-size="11">${Number(hi).toLocaleString(undefined, { maximumFractionDigits: 1 })}</text>
       <text x="6" y="${H - 30}" fill="#64748b" font-size="11">${Number(lo).toLocaleString(undefined, { maximumFractionDigits: 1 })}</text>
-      <text x="62" y="${H - 12}" fill="#64748b" font-size="11">${points[0].date}</text>
+      <text x="68" y="${H - 12}" fill="#64748b" font-size="11">${points[0].date}</text>
       <text x="${W - 88}" y="${H - 12}" fill="#64748b" font-size="11">${points[points.length - 1].date}</text>
       <polygon fill="${fillColor}" points="${areaPts}" />
       <polyline fill="none" stroke="${strokeColor}" stroke-width="2.8" points="${linePts}" />
@@ -112,38 +136,41 @@ function renderPriceChart(title, points) {
     </svg>`;
 }
 
-/* Translate market event codes into plain investor English */
+/* Translate raw pattern tokens into clear, beginner-friendly English */
 function translateEventToken(token) {
-  const map = {
-    MKT_UP_1PCT: "the KSE-100 Index rises over 1%",
-    MKT_DOWN_1PCT: "the KSE-100 Index drops over 1%",
-    NEXT_MKT_UP: "the KSE-100 Index finishes higher the next day",
-    NEXT_MKT_DOWN: "the KSE-100 Index dips the next day",
-    HIGH_VOL_BREADTH: "trading volume surges across the market",
+  const exact = {
+    MKT_UP_1PCT: "the overall KSE-100 market has a strong green day",
+    MKT_DOWN_1PCT: "the overall KSE-100 market has a red day",
+    NEXT_MKT_UP: "the overall market rises the very next day",
+    NEXT_MKT_DOWN: "the overall market dips the very next day",
+    HIGH_VOL_BREADTH: "many investors trade actively across the market",
   };
-  if (map[token]) return map[token];
-  if (token.startsWith("SEC_") && token.endsWith("_UP")) {
-    const sec = token.replace("SEC_", "").replace("_UP", "");
-    return `the ${sec} sector rallies strongly`;
-  }
-  if (token.startsWith("SEC_") && token.endsWith("_DOWN")) {
-    const sec = token.replace("SEC_", "").replace("_DOWN", "");
-    return `the ${sec} sector pulls back`;
+  if (exact[token]) return exact[token];
+
+  if (token.startsWith("SEC_") && (token.endsWith("_UP") || token.endsWith("_DOWN"))) {
+    const isUp = token.endsWith("_UP");
+    const rawCode = token.replace(/^SEC_/, "").replace(/_(UP|DOWN)$/, "");
+    const prefix = rawCode.slice(0, 4);
+    const sectorName = SECTOR_SHORT_MAP[prefix] || rawCode;
+    return isUp
+      ? `${sectorName} companies rise together`
+      : `${sectorName} companies dip together`;
   }
   return token.replaceAll("_", " ").toLowerCase();
 }
 
-/* 1. Personalized Investment Suggestions */
+/* 1. Personalized Beginner Investment Suggestions (Zero Hardcoded Fallbacks!) */
 async function loadInvestmentSuggestions() {
   const style = $("adv-style").value;
-  const budget = Math.max(5000, Number($("adv-budget").value) || 100000);
+  const rawBudget = $("adv-budget").value.trim();
+  const budget = rawBudget !== "" && Number(rawBudget) >= 1000 ? Number(rawBudget) : null;
   const holdings = $("adv-holdings")
     .value.split(",")
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
 
   const container = $("advisor-picks");
-  container.innerHTML = `<div style="color:#cbd5e1;">Finding the best ${STYLE_LABELS[style]} stocks for your budget...</div>`;
+  container.innerHTML = `<div style="color:#cbd5e1;">Finding ${STYLE_LABELS[style]} companies from live PSX data...</div>`;
 
   try {
     const res = await fetchJson("/recommend", {
@@ -153,27 +180,34 @@ async function loadInvestmentSuggestions() {
     });
     const recs = res.data.recommendations || [];
     if (!recs.length) {
-      container.innerHTML = `<div style="color:#cbd5e1;">No matching suggestions found. Try removing some excluded stocks.</div>`;
+      container.innerHTML = `<div style="color:#cbd5e1;">No companies matched. Try clearing the "Already Own" box.</div>`;
       return;
     }
 
-    const perStockBudget = budget / recs.length;
-    const allocPct = Math.round(100 / recs.length);
+    const perStockBudget = budget ? budget / recs.length : null;
 
     container.innerHTML = recs
       .map((r) => {
-        const sig = allSignalsBySymbol[r.symbol] || {};
-        const price = Number(sig.close || 0);
-        const estShares = price > 0 ? Math.max(1, Math.floor(perStockBudget / price)) : null;
-        const isUp = sig.predicted_direction === "UP";
-        const probPct = sig.prob_up_5d ? Math.round(sig.prob_up_5d * 100) : null;
-        const outlookBadge = sig.predicted_direction
-          ? `<span class="badge ${isUp ? "up" : "down"}">${isUp ? "Expected Up ▲" : "Caution ▼"}</span>`
-          : riskBadge(r.ann_volatility);
+        const sig = allSignalsBySymbol[r.symbol];
+        const hasPrice = sig && sig.close !== undefined && sig.close !== null;
+        const price = hasPrice ? Number(sig.close) : null;
+        const hasDir = sig && sig.predicted_direction;
+        const isUp = hasDir && sig.predicted_direction === "UP";
+        const outlookBadge = hasDir
+          ? `<span class="badge ${isUp ? "up" : "down"}">${isUp ? "Likely Up ▲" : "Likely Dip ▼"}</span>`
+          : stabilityBadge(r.ann_volatility);
 
-        const reason = isUp
-          ? `Matches your ${STYLE_LABELS[style]} style with a ${probPct || 55}% upward 5-day outlook and helps diversify your portfolio.`
-          : `Fits your ${STYLE_LABELS[style]} risk profile (${fmtPct(r.ann_volatility)} annual swing) for long-term diversification.`;
+        let budgetHtml = "";
+        if (perStockBudget && price && price > 0) {
+          const shares = Math.floor(perStockBudget / price);
+          budgetHtml = `
+            <div class="pick-alloc">
+              <div>Suggested Split: <strong>${fmtPKR(Math.round(perStockBudget))}</strong></div>
+              <div class="muted">${shares >= 1 ? `Buys about ${shares.toLocaleString()} share${shares > 1 ? "s" : ""} at today's price` : "Price per share is above this split amount"}</div>
+            </div>`;
+        }
+
+        const reason = `Chosen for your "${STYLE_LABELS[style]}" preference with ${stabilityText(r.ann_volatility).toLowerCase()} price behavior${holdings.length ? " and diversification away from what you already hold" : ""}.`;
 
         return `
           <div class="pick-card">
@@ -181,43 +215,40 @@ async function loadInvestmentSuggestions() {
               <div class="pick-top">
                 <div>
                   <div class="pick-symbol">${r.symbol}</div>
-                  <div class="pick-sector">${r.sector_name || "KSE-100 Constituent"}</div>
+                  <div class="pick-sector">${r.sector_name || "KSE-100 Company"}</div>
                 </div>
                 ${outlookBadge}
               </div>
-              <div style="margin-top:8px;font-size:0.84rem;display:flex;justify-content:space-between;">
-                <span class="muted">Share Price:</span>
-                <strong>${price > 0 ? fmtPKR(price) : "Active"}</strong>
+              <div style="margin-top:8px;font-size:0.86rem;display:flex;justify-content:space-between;">
+                <span class="muted">Latest Price:</span>
+                <strong>${price ? fmtPKR(price) : "N/A"}</strong>
               </div>
-              <div style="margin-top:4px;font-size:0.84rem;display:flex;justify-content:space-between;">
-                <span class="muted">Expected 5d Move:</span>
-                <span class="${(sig.predicted_return_5d || 0) >= 0 ? "pos" : "neg"}">${fmtPct(sig.predicted_return_5d, true)}</span>
+              <div style="margin-top:4px;font-size:0.86rem;display:flex;justify-content:space-between;">
+                <span class="muted">Price Stability:</span>
+                <span>${stabilityText(r.ann_volatility)}</span>
               </div>
             </div>
 
-            <div class="pick-alloc">
-              <div>Suggested Split (${allocPct}%): <strong>${fmtPKR(Math.round(perStockBudget))}</strong></div>
-              ${estShares ? `<div class="muted">≈ ${estShares.toLocaleString()} shares at current price</div>` : ""}
-            </div>
+            ${budgetHtml}
 
             <p class="pick-reason">${reason}</p>
 
             <button class="btn small" onclick="inspectStockFromAnywhere('${r.symbol}')">
-              Inspect ${r.symbol} Details →
+              Explore ${r.symbol} →
             </button>
           </div>`;
       })
       .join("");
   } catch (err) {
-    container.innerHTML = `<div style="color:#fecaca;">Could not generate suggestions right now.</div>`;
+    container.innerHTML = `<div style="color:#fecaca;">Could not load suggestions right now: ${err.message}</div>`;
   }
 }
 
-/* 2. Today's Top Opportunities & Historical Summary */
+/* 2. Today's Top Stocks & Honest Past Reality Check */
 async function loadTopOpportunities() {
-  const count = $("top-count").value || 10;
+  const count = Number($("top-count").value) || 10;
   const tbody = $("opportunities-tbody");
-  tbody.innerHTML = `<tr><td colspan="7" class="muted">Loading top PSX stocks...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="6" class="muted">Loading companies...</td></tr>`;
   try {
     const res = await fetchJson(`/signals/top?n=50`);
     const allRows = res.data.signals || [];
@@ -226,30 +257,32 @@ async function loadTopOpportunities() {
       allSignalsBySymbol[r.symbol] = r;
     });
 
-    const visible = allRows.slice(0, Number(count));
+    const visible = allRows.slice(0, count);
+    if (!visible.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="muted">No active companies available right now.</td></tr>`;
+      return;
+    }
+
     tbody.innerHTML = visible
       .map((r) => {
         const isUp = r.predicted_direction === "UP";
-        const conf = Math.round((isUp ? r.prob_up_5d : 1 - r.prob_up_5d) * 100);
         return `
           <tr>
             <td><strong>${r.symbol}</strong></td>
-            <td class="muted">${r.sector_name || "—"}</td>
-            <td>${fmtPKR(r.close)}</td>
+            <td class="muted">${r.sector_name || "N/A"}</td>
+            <td><strong>${fmtPKR(r.close)}</strong></td>
             <td>
-              <span class="badge ${isUp ? "up" : "down"}">${isUp ? "Expected Up ▲" : "Caution ▼"}</span>
-              <span class="muted" style="font-size:0.78rem;margin-left:4px;">${conf}%</span>
+              <span class="badge ${isUp ? "up" : "down"}">${isUp ? "Likely Up ▲" : "Likely Dip ▼"}</span>
             </td>
-            <td class="${r.predicted_return_5d >= 0 ? "pos" : "neg"}">${fmtPct(r.predicted_return_5d, true)}</td>
-            <td>${riskBadge(r.predicted_volatility_5d)}</td>
+            <td>${stabilityBadge(r.predicted_volatility_5d)}</td>
             <td>
-              <button class="btn small" onclick="inspectStockFromAnywhere('${r.symbol}')">Inspect</button>
+              <button class="btn small" onclick="inspectStockFromAnywhere('${r.symbol}')">See Details</button>
             </td>
           </tr>`;
       })
       .join("");
   } catch (_) {
-    tbody.innerHTML = `<tr><td colspan="7" class="muted">Market opportunities are currently unavailable.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="muted">Company list is currently unavailable.</td></tr>`;
   }
 }
 
@@ -263,17 +296,19 @@ async function loadHistoricalTrackRecord() {
     $("hist-net").textContent = fmtPct(net.total_return, true);
     $("hist-net").className = `stat-val ${(net.total_return || 0) >= 0 ? "pos" : "neg"}`;
     $("hist-bm").textContent = fmtPct(bm.total_return, true);
+    $("hist-bm").className = `stat-val ${(bm.total_return || 0) >= 0 ? "pos" : "neg"}`;
     $("hist-dd").textContent = fmtPct(net.max_drawdown);
     $("hist-dd").className = "stat-val neg";
-    $("hist-hit").textContent = fmtPct(net.hit_rate);
+
+    const period = bt.test_period ? `${bt.test_period[0]} to ${bt.test_period[1]}` : "the test period";
     $("history-plain-note").textContent =
-      "Transparency note: Frequent weekly trading incurs brokerage fees. For many long-term investors, calmly holding diversified KSE-100 leaders or the index itself can outperform frequent switching.";
+      `Honest takeaway (${period}): Buying and selling stocks every single week adds brokerage fees that eat into returns. For beginners, calmly holding a diversified mix of strong companies or the overall KSE-100 market is often safer than frequent trading.`;
   } catch (_) {
-    $("history-plain-note").textContent = "Historical performance summary unavailable.";
+    $("history-plain-note").textContent = "Past test summary is currently unavailable.";
   }
 }
 
-/* 3. Stock Deep-Dive & Price Projection */
+/* 3. Explore a Company */
 window.inspectStockFromAnywhere = function (symbol) {
   $("inspect-symbol").value = symbol;
   switchTab("stock");
@@ -286,7 +321,7 @@ async function analyzeSelectedStock() {
   const horizon = Number($("inspect-horizon").value) || 10;
   if (!sym) return;
 
-  $("stock-forecast-chart").innerHTML = `<div class="muted">Analyzing ${sym}...</div>`;
+  $("stock-forecast-chart").innerHTML = `<div class="muted">Loading ${sym} trend...</div>`;
   $("similar-peers-grid").innerHTML = `<div class="muted">Finding similar companies...</div>`;
 
   try {
@@ -304,47 +339,57 @@ async function analyzeSelectedStock() {
     const d = dirRes.data;
     const s = segRes.data;
     const isUp = d.predicted_direction === "UP";
-    const conf = Math.round((isUp ? d.prob_up_5d : 1 - d.prob_up_5d) * 100);
 
-    $("st-outlook").innerHTML = `<span class="badge ${isUp ? "up" : "down"}">${isUp ? "Expected Up ▲" : "Caution ▼"} (${conf}%)</span>`;
-    $("st-style").textContent = s.cluster_label || "Core Stock";
-    $("st-annret").textContent = fmtPct(s.ann_return, true);
-    $("st-annret").className = `stat-val ${(s.ann_return || 0) >= 0 ? "pos" : "neg"}`;
-    $("st-vol").textContent = fmtPct(s.ann_volatility);
+    $("st-outlook").innerHTML = `<span class="badge ${isUp ? "up" : "down"}">${isUp ? "Likely Up ▲" : "Likely Dip ▼"}</span>`;
+    $("st-style").textContent = s.cluster_label || "N/A";
+    $("st-stability").innerHTML = stabilityBadge(s.ann_volatility);
 
     $("stock-forecast-chart").innerHTML = renderPriceChart(
-      `${sym} — ${horizon}-Day Price Projection (PKR)`,
-      fcRes.data.forecast || []
+      `${sym} — Projected Price Over Next ${horizon} Trading Days`,
+      fcRes.data.forecast || [],
+      "PKR"
     );
 
     const peers = simRes.data.similar_stocks || [];
-    $("similar-peers-grid").innerHTML = peers
-      .map(
-        (p) => `
-        <div class="peer-card" onclick="inspectStockFromAnywhere('${p.symbol}')">
-          <div style="font-weight:800;">${p.symbol}</div>
-          <div class="muted" style="font-size:0.78rem;">${p.sector_name || "KSE-100"}</div>
-          <div style="margin-top:6px;font-size:0.78rem;color:#0f766e;font-weight:600;">
-            ${Math.round((p.similarity_score ?? p.similarity ?? 0.5) * 100)}% Behavior Match
-          </div>
-        </div>`
-      )
-      .join("");
+    if (!peers.length) {
+      $("similar-peers-grid").innerHTML = `<div class="muted">No similar companies found.</div>`;
+    } else {
+      $("similar-peers-grid").innerHTML = peers
+        .map((p) => {
+          const score = p.similarity_score ?? p.similarity;
+          const matchLabel =
+            score === undefined || score === null
+              ? "Similar Behavior"
+              : Number(score) >= 0.75
+                ? "Very Similar Behavior"
+                : "Similar Behavior";
+          return `
+            <div class="peer-card" onclick="inspectStockFromAnywhere('${p.symbol}')">
+              <div style="font-weight:800;">${p.symbol}</div>
+              <div class="muted" style="font-size:0.78rem;">${p.sector_name || "KSE-100"}</div>
+              <div style="margin-top:6px;font-size:0.78rem;color:#0f766e;font-weight:600;">
+                ${matchLabel}
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
   } catch (err) {
     $("stock-forecast-chart").innerHTML = `<div class="neg">${err.message}</div>`;
   }
 }
 
-/* 4. PSX Market Trends (KSE-100 Forecast + Plain-English Patterns) */
+/* 4. Overall Market (KSE-100) */
 async function loadMarketTrends() {
   try {
     const fc = await fetchJson("/forecast/KSE100?horizon=10");
     $("kse-forecast-chart").innerHTML = renderPriceChart(
-      "KSE-100 Index — Projected Next 10 Trading Days",
-      fc.data.forecast || []
+      "KSE-100 Market Index — Next 10 Trading Days",
+      fc.data.forecast || [],
+      "pts"
     );
   } catch (_) {
-    $("kse-forecast-chart").innerHTML = `<div class="muted">KSE-100 forecast unavailable.</div>`;
+    $("kse-forecast-chart").innerHTML = `<div class="muted">KSE-100 market trend is unavailable.</div>`;
   }
   await loadMarketPatterns();
 }
@@ -352,9 +397,9 @@ async function loadMarketTrends() {
 async function loadMarketPatterns() {
   const nextDayOnly = $("trends-nextday").checked;
   const list = $("patterns-list");
-  list.innerHTML = `<div class="muted">Loading historical market patterns...</div>`;
+  list.innerHTML = `<div class="muted">Loading historical patterns...</div>`;
   try {
-    const res = await fetchJson(`/rules?limit=10&lead_lag_only=${nextDayOnly}`);
+    const res = await fetchJson(`/rules?limit=8&lead_lag_only=${nextDayOnly}`);
     const rules = res.data.rules || [];
     if (!rules.length) {
       list.innerHTML = `<div class="muted">No strong patterns matched this filter.</div>`;
@@ -364,32 +409,29 @@ async function loadMarketPatterns() {
       .map((r) => {
         const when = (r.antecedents || []).map(translateEventToken).join(" and ");
         const then = (r.consequents || []).map(translateEventToken).join(" and ");
-        const confPct = Math.round((r.confidence || 0) * 100);
+        const confPct = r.confidence !== undefined ? `${Math.round(Number(r.confidence) * 100)}% of those days` : "";
         return `
           <div class="pattern-item">
             <div>
-              When <strong>${when}</strong>, <strong>${then}</strong>.
+              Historically, when <strong>${when}</strong>, <strong>${then}</strong>.
             </div>
-            <div style="font-size:0.82rem;">
-              <span class="badge low">${confPct}% of the time</span>
-              <span class="muted" style="margin-left:6px;">${Number(r.lift || 1).toFixed(1)}× stronger than chance</span>
-            </div>
+            ${confPct ? `<span class="badge low">Observed on ${confPct}</span>` : ""}
           </div>`;
       })
       .join("");
   } catch (_) {
-    list.innerHTML = `<div class="muted">Market patterns unavailable.</div>`;
+    list.innerHTML = `<div class="muted">Market patterns are currently unavailable.</div>`;
   }
 }
 
-/* 5. Watchlist CSV Upload & What-If Calculator */
+/* 5. Watchlist CSV Upload & Simple What-If Tester */
 $("btn-sample-watchlist").addEventListener("click", () => {
   const sample = availableSymbols.slice(0, 5);
-  const csv = "symbol\n" + (sample.length ? sample.join("\n") : "OGDC\nHBL\nLUCK\nSYS\nUBL") + "\n";
+  const csv = "symbol\n" + sample.join("\n") + "\n";
   const blob = new Blob([csv], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "my_psx_watchlist.csv";
+  a.download = "my_psx_stocks.csv";
   a.click();
 });
 
@@ -397,24 +439,23 @@ $("btn-score-watchlist").addEventListener("click", async () => {
   const fileInput = $("watchlist-file");
   const out = $("watchlist-results");
   if (!fileInput.files.length) {
-    out.innerHTML = `<span class="neg">Please select a CSV file first (or click Download Example Watchlist).</span>`;
+    out.innerHTML = `<span class="neg">Please pick a CSV file first (or click Download Example CSV).</span>`;
     return;
   }
   const fd = new FormData();
   fd.append("file", fileInput.files[0]);
-  out.textContent = "Checking your watchlist...";
+  out.textContent = "Checking your stock list...";
   try {
     const res = await fetchJson("/predict/direction/batch", { method: "POST", body: fd });
     const preds = res.data.predictions || [];
     out.innerHTML =
-      `<div style="margin-bottom:8px;"><strong>Watchlist Outlook (${preds.length} companies):</strong></div>` +
+      `<div style="margin-bottom:8px;"><strong>Next-Week Outlook (${preds.length} companies):</strong></div>` +
       preds
         .map((p) => {
           const isUp = p.predicted_direction === "UP";
-          const conf = Math.round((isUp ? p.prob_up_5d : 1 - p.prob_up_5d) * 100);
           return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e2e8f0;">
-            <strong>${p.symbol || "Stock"}</strong>
-            <span class="badge ${isUp ? "up" : "down"}">${isUp ? "Expected Up ▲" : "Caution ▼"} (${conf}%)</span>
+            <strong>${p.symbol || "Company"}</strong>
+            <span class="badge ${isUp ? "up" : "down"}">${isUp ? "Likely Up ▲" : "Likely Dip ▼"}</span>
           </div>`;
         })
         .join("");
@@ -425,12 +466,11 @@ $("btn-score-watchlist").addEventListener("click", async () => {
 
 $("btn-run-sim").addEventListener("click", async () => {
   const out = $("sim-outcome");
-  out.textContent = "Estimating 5-day outcome...";
+  out.textContent = "Checking scenario...";
   const payload = {
-    ret_1d: (parseFloat($("sim-d1").value) || 0) / 100,
-    ret_5d: (parseFloat($("sim-d5").value) || 0) / 100,
-    vol_20d: (parseFloat($("sim-vol").value) || 25) / 100,
-    rsi_14: parseFloat($("sim-rsi").value) || 50,
+    ret_1d: parseFloat($("sim-d1").value),
+    ret_5d: parseFloat($("sim-d5").value),
+    vol_20d: parseFloat($("sim-vol").value),
   };
   try {
     const res = await fetchJson("/predict/return", {
@@ -439,10 +479,15 @@ $("btn-run-sim").addEventListener("click", async () => {
       body: JSON.stringify(payload),
     });
     const d = res.data;
+    const isPos = Number(d.predicted_return_5d) >= 0;
+    const directionWords = isPos
+      ? "slight upward move"
+      : "slight downward dip";
     out.innerHTML = `
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div>Expected 5-Day Change: <span class="${d.predicted_return_5d >= 0 ? "pos" : "neg"}">${fmtPct(d.predicted_return_5d, true)}</span></div>
-        <div>Expected Risk Level: ${riskBadge(d.predicted_volatility_5d)} <span class="muted">(${fmtPct(d.predicted_volatility_5d)})</span></div>
+      <div>
+        <strong>Scenario Verdict:</strong> Our model estimates a
+        <span class="${isPos ? "pos" : "neg"}">${directionWords} (${fmtPct(d.predicted_return_5d, true)})</span>
+        over the next 5 trading days, with ${stabilityBadge(d.predicted_volatility_5d)} price behavior.
       </div>`;
   } catch (err) {
     out.innerHTML = `<span class="neg">${err.message}</span>`;
@@ -455,7 +500,7 @@ $("top-count").addEventListener("change", loadTopOpportunities);
 $("btn-inspect-stock").addEventListener("click", analyzeSelectedStock);
 $("trends-nextday").addEventListener("change", loadMarketPatterns);
 
-/* Initial Page Bootstrap */
+/* Initial Bootstrap */
 (async function init() {
   try {
     const [dsRes, symRes] = await Promise.all([
@@ -464,14 +509,15 @@ $("trends-nextday").addEventListener("change", loadMarketPatterns);
     ]);
     const ds = dsRes.data;
     availableSymbols = symRes.data.symbols || [];
+    const latestDate = ds.stocks_date_range ? ds.stocks_date_range[1] : "";
     $("market-status-text").textContent =
-      `PSX KSE-100 • ${ds.unique_symbols} Active Companies • Updated ${ds.stocks_date_range[1]}`;
+      `Live PSX Data • ${ds.unique_symbols} Companies${latestDate ? ` • Updated ${latestDate}` : ""}`;
 
     $("inspect-symbol").innerHTML = availableSymbols
       .map((s) => `<option value="${s}">${s}</option>`)
       .join("");
   } catch (_) {
-    $("market-status-text").textContent = "PSX Market Insights Ready";
+    $("market-status-text").textContent = "PSX Data Ready";
   }
 
   await loadTopOpportunities();

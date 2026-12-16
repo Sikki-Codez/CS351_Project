@@ -15,6 +15,7 @@ from src.ingestion.datasource import (
     CachedOnlyDataSource,
     DataSource,
     FallbackChainDataSource,
+    PSXDataReaderSource,
     PSXDataSource,
 )
 from src.ingestion.historical_csv import load_historical_kse100_csv
@@ -72,18 +73,25 @@ def merge_index_history(
 
 
 def build_default_datasource(settings: Settings, offline: bool = False) -> DataSource:
-    """Create the default DataSource (live PSXDataSource with offline cache fallback)."""
+    """Create the default DataSource (`psx-data-reader` primary, `psxdata` & cache fallbacks)."""
     cached = CachedOnlyDataSource(settings.cache_dir)
     if offline:
         return cached
-    primary = PSXDataSource(
+    reader_primary = PSXDataReaderSource(
         cache_dir=settings.cache_dir,
         request_delay=settings.psx_request_delay,
         max_retries=settings.psx_max_retries,
         backoff_factor=settings.psx_backoff_factor,
         cache_ttl_hours=settings.psx_cache_ttl_hours,
     )
-    return FallbackChainDataSource([primary, cached])
+    psxdata_backup = PSXDataSource(
+        cache_dir=settings.cache_dir,
+        request_delay=settings.psx_request_delay,
+        max_retries=settings.psx_max_retries,
+        backoff_factor=settings.psx_backoff_factor,
+        cache_ttl_hours=settings.psx_cache_ttl_hours,
+    )
+    return FallbackChainDataSource([reader_primary, psxdata_backup, cached])
 
 
 def _fetch_constituents_with_sectors(datasource: DataSource) -> pd.DataFrame:

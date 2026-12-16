@@ -3,85 +3,93 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlphaFlow — Smart PSX KSE-100 Investing Assistant</title>
+  <title>AlphaFlow — Simple Pakistan Stock Exchange (KSE-100) Guide</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="container">
-    <!-- Clean Investor Header -->
+    <!-- Clean Header -->
     <header class="header">
       <div class="brand-wrap">
         <div class="brand-icon">AF</div>
         <div>
           <h1>AlphaFlow</h1>
-          <p>Pakistan Stock Exchange (KSE-100) Smart Investing Assistant</p>
+          <p>Simple Pakistan Stock Exchange (KSE-100) Investing Guide</p>
         </div>
       </div>
       <div class="market-badge" id="market-status-badge">
         <span class="live-dot"></span>
-        <span id="market-status-text">Loading PSX Market Insights...</span>
+        <span id="market-status-text">Loading live PSX data...</span>
       </div>
     </header>
 
-    <!-- HERO: Personalized Investment Advisor -->
+    <!-- 10-Second Beginner Legend -->
+    <section class="guide-strip">
+      <div class="guide-pill">
+        <strong>Share Price (PKR):</strong> Cost to buy 1 share of a company on PSX today.
+      </div>
+      <div class="guide-pill">
+        <strong>Next-Week Outlook:</strong> Whether the price is expected to go up or dip over the next 5 trading days.
+      </div>
+      <div class="guide-pill">
+        <strong>Price Stability:</strong> Shows if a stock moves calmly or jumps up and down quickly.
+      </div>
+    </section>
+
+    <!-- HERO: Personalized Beginner Investment Advisor -->
     <section class="advisor-hero">
-      <h2>Where Should I Invest Today?</h2>
+      <h2>Where Should I Invest?</h2>
       <p class="hero-sub">
-        Tell us your investing style and budget — AlphaFlow scans active KSE-100 companies to suggest a diversified mix of stocks tailored to you.
+        New to stocks? Just pick how much risk feels comfortable and (optionally) enter your budget in PKR. AlphaFlow suggests a balanced mix of real KSE-100 companies.
       </p>
 
       <div class="advisor-controls">
         <div class="advisor-field">
-          <label for="adv-style">Your Investing Style</label>
+          <label for="adv-style">How comfortable are you with ups &amp; downs?</label>
           <select id="adv-style">
-            <option value="conservative">Safe &amp; Steady (Lower Risk)</option>
-            <option value="moderate" selected>Balanced Growth (Recommended)</option>
-            <option value="aggressive">High Growth (Higher Risk)</option>
+            <option value="conservative">Play It Safe (Calmer, steadier companies)</option>
+            <option value="moderate" selected>Balanced (Mix of safety &amp; growth)</option>
+            <option value="aggressive">Go for Growth (Bigger ups &amp; downs)</option>
           </select>
         </div>
 
         <div class="advisor-field">
-          <label for="adv-budget">Investment Budget (PKR)</label>
-          <input id="adv-budget" type="number" min="5000" step="5000" value="100000" />
-          <div class="budget-chips">
-            <button type="button" class="chip" data-budget="50000">PKR 50k</button>
-            <button type="button" class="chip" data-budget="100000">PKR 100k</button>
-            <button type="button" class="chip" data-budget="500000">PKR 500k</button>
-          </div>
+          <label for="adv-budget">Your Budget in PKR (Optional)</label>
+          <input id="adv-budget" type="number" min="1000" step="1000" placeholder="e.g. 50000 (leave blank to just browse)" />
         </div>
 
         <div class="advisor-field">
-          <label for="adv-holdings">Stocks You Already Own (Optional)</label>
+          <label for="adv-holdings">Companies You Already Own (Optional)</label>
           <input id="adv-holdings" type="text" placeholder="e.g. OGDC, HBL" value="" />
         </div>
 
         <div class="advisor-field">
           <button id="btn-suggest-invest" class="btn primary" style="height:44px;">
-            Suggest Best Stocks
+            Show Suggested Companies
           </button>
         </div>
       </div>
 
       <div id="advisor-picks" class="picks-grid">
-        <div style="color:#cbd5e1;font-size:0.9rem;">Preparing your personalized PSX stock suggestions...</div>
+        <div style="color:#cbd5e1;font-size:0.9rem;">Loading live PSX company suggestions...</div>
       </div>
     </section>
 
-    <!-- Investor Navigation Tabs -->
+    <!-- Clean 4-Tab Navigation -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="opportunities">Today's Top Opportunities</button>
-      <button class="tab-btn" data-tab="stock">Check Any Stock</button>
-      <button class="tab-btn" data-tab="trends">PSX Market Trends</button>
-      <button class="tab-btn" data-tab="watchlist">Check My Watchlist</button>
+      <button class="tab-btn active" data-tab="opportunities">Today's Top Stocks</button>
+      <button class="tab-btn" data-tab="stock">Explore a Company</button>
+      <button class="tab-btn" data-tab="trends">Overall Market (KSE-100)</button>
+      <button class="tab-btn" data-tab="watchlist">Check a Stock List &amp; What-If</button>
     </nav>
 
-    <!-- TAB 1: Today's Top Opportunities -->
+    <!-- TAB 1: Today's Top Stocks -->
     <section id="tab-opportunities" class="tab-panel active">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <h3>Top Ranked KSE-100 Stocks Right Now</h3>
-            <p class="card-sub" style="margin-bottom:0;">Ranked by expected 5-day price performance alongside direction outlook and risk level.</p>
+            <h3>Active KSE-100 Companies Right Now</h3>
+            <p class="card-sub" style="margin-bottom:0;">Real latest PSX share prices with next-week outlook and price stability. Click any company to learn more.</p>
           </div>
           <select id="top-count" class="btn" style="padding:7px 12px;">
             <option value="5">Show Top 5</option>
@@ -95,141 +103,176 @@
             <thead>
               <tr>
                 <th>Company</th>
-                <th>Sector</th>
-                <th>Share Price</th>
-                <th>5-Day Outlook</th>
-                <th>Expected 5-Day Move</th>
-                <th>Risk Level</th>
+                <th>Industry</th>
+                <th>Latest Share Price</th>
+                <th>Next-Week Outlook</th>
+                <th>Price Stability</th>
                 <th></th>
               </tr>
             </thead>
             <tbody id="opportunities-tbody">
-              <tr><td colspan="7" class="muted">Loading top PSX stocks...</td></tr>
+              <tr><td colspan="6" class="muted">Loading companies...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="card">
-        <h3>How Has This Strategy Performed Historically?</h3>
+        <h3>Honest Past Reality Check</h3>
         <p class="card-sub">
-          Honest historical comparison of weekly top stock picks (after brokerage fees) against simply buying and holding the KSE-100 index.
+          Before investing, it is important to see what actually happened in past testing when switching stocks every week (after brokerage fees) compared to simply holding the overall KSE-100 market.
         </p>
-        <div class="stat-row" id="history-stats">
-          <div class="stat-box"><div class="stat-label">Weekly Strategy (After Fees)</div><div class="stat-val" id="hist-net">—</div></div>
-          <div class="stat-box"><div class="stat-label">KSE-100 Buy &amp; Hold</div><div class="stat-val" id="hist-bm">—</div></div>
-          <div class="stat-box"><div class="stat-label">Worst Temporary Drop</div><div class="stat-val" id="hist-dd">—</div></div>
-          <div class="stat-box"><div class="stat-label">Winning Weeks</div><div class="stat-val" id="hist-hit">—</div></div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">Switching Stocks Weekly (After Fees)</div>
+            <div class="stat-val" id="hist-net">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Simply Holding the KSE-100 Market</div>
+            <div class="stat-val" id="hist-bm">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Biggest Temporary Dip</div>
+            <div class="stat-val" id="hist-dd">—</div>
+          </div>
         </div>
-        <p class="muted" id="history-plain-note" style="font-size:0.84rem;margin:0;"></p>
+        <p class="muted" id="history-plain-note" style="font-size:0.86rem;margin:0;"></p>
       </div>
     </section>
 
-    <!-- TAB 2: Check Any Stock -->
+    <!-- TAB 2: Explore a Company -->
     <section id="tab-stock" class="tab-panel">
       <div class="card">
-        <h3>Stock Deep-Dive &amp; Price Forecast</h3>
-        <p class="card-sub">Pick any active KSE-100 company to see its short-term outlook, risk style, price projection, and similar alternatives.</p>
+        <h3>Company Overview &amp; Price Trend</h3>
+        <p class="card-sub">Pick any company to see its next-week outlook, price stability, projected trend chart, and similar companies to compare.</p>
         <div class="form-row">
           <div class="field">
-            <label for="inspect-symbol">Choose a Company</label>
+            <label for="inspect-symbol">Pick a Company</label>
             <select id="inspect-symbol"></select>
           </div>
-          <div class="field" style="max-width:200px;">
-            <label for="inspect-horizon">Forecast Days Ahead</label>
+          <div class="field" style="max-width:220px;">
+            <label for="inspect-horizon">How Far Ahead to Look</label>
             <select id="inspect-horizon">
               <option value="5">Next 5 Trading Days</option>
               <option value="10" selected>Next 10 Trading Days</option>
               <option value="15">Next 15 Trading Days</option>
             </select>
           </div>
-          <button id="btn-inspect-stock" class="btn dark-primary">Analyze Stock</button>
+          <button id="btn-inspect-stock" class="btn dark-primary">Show Company</button>
         </div>
 
-        <div class="stat-row" id="stock-summary-row" style="margin-top:14px;">
-          <div class="stat-box"><div class="stat-label">5-Day Outlook</div><div class="stat-val" id="st-outlook">—</div></div>
-          <div class="stat-box"><div class="stat-label">Investor Style Fit</div><div class="stat-val" id="st-style" style="font-size:1rem;">—</div></div>
-          <div class="stat-box"><div class="stat-label">Typical Annual Return</div><div class="stat-val" id="st-annret">—</div></div>
-          <div class="stat-box"><div class="stat-label">Price Risk (Volatility)</div><div class="stat-val" id="st-vol">—</div></div>
+        <div class="stat-row" style="margin-top:14px;">
+          <div class="stat-box">
+            <div class="stat-label">Next-Week Outlook</div>
+            <div class="stat-val" id="st-outlook">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Company Group</div>
+            <div class="stat-val" id="st-style" style="font-size:1rem;">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Price Stability</div>
+            <div class="stat-val" id="st-stability" style="font-size:1rem;">—</div>
+          </div>
         </div>
 
         <div id="stock-forecast-chart" class="chart-wrap muted">
-          Select a company and click Analyze Stock to view its projected price path.
+          Pick a company and click Show Company to see its price trend.
         </div>
 
         <div style="margin-top:18px;">
-          <h4 style="margin:0 0 6px;font-size:0.98rem;">Similar Stocks You Might Also Consider</h4>
-          <p class="muted" style="margin:0 0 10px;font-size:0.83rem;">Companies that behave similarly in risk and price movement — click any card to inspect it.</p>
+          <h4 style="margin:0 0 6px;font-size:0.98rem;">Similar Companies You Can Compare</h4>
+          <p class="muted" style="margin:0 0 10px;font-size:0.84rem;">These companies tend to move in a similar way — click any card to explore it.</p>
           <div id="similar-peers-grid" class="peer-grid"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: PSX Market Trends -->
+    <!-- TAB 3: Overall Market (KSE-100) -->
     <section id="tab-trends" class="tab-panel">
       <div class="card">
-        <h3>KSE-100 Index — Next 10 Trading Days Outlook</h3>
-        <p class="card-sub">Overall market direction projected from recent index momentum and trading patterns.</p>
-        <div id="kse-forecast-chart" class="chart-wrap muted">Loading KSE-100 projection...</div>
+        <h3>KSE-100 Market Index — Next 10 Trading Days</h3>
+        <p class="card-sub">The KSE-100 Index tracks Pakistan's 100 largest companies together — like a scoreboard for the whole stock market.</p>
+        <div id="kse-forecast-chart" class="chart-wrap muted">Loading KSE-100 market trend...</div>
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div>
-            <h3>Recurring PSX Market &amp; Sector Patterns</h3>
-            <p class="card-sub" style="margin-bottom:0;">Historical relationships showing how major PSX sectors move together.</p>
+            <h3>How Industries Move Together on PSX</h3>
+            <p class="card-sub" style="margin-bottom:0;">Real patterns found in historical PSX trading days — explained in plain English.</p>
           </div>
           <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;font-weight:600;">
-            <input type="checkbox" id="trends-nextday" /> Next-Day Market Signals Only
+            <input type="checkbox" id="trends-nextday" /> Next-Day Patterns Only
           </label>
         </div>
         <div id="patterns-list" class="muted">Loading market patterns...</div>
       </div>
     </section>
 
-    <!-- TAB 4: Check My Watchlist & What-If Simulator -->
+    <!-- TAB 4: Check a Stock List & Simple What-If Tester -->
     <section id="tab-watchlist" class="tab-panel">
       <div class="grid-2">
         <div class="card">
-          <h3>Score Your Watchlist (CSV Upload)</h3>
-          <p class="card-sub">Upload a simple CSV file containing stock symbols to check their 5-day outlook all at once.</p>
+          <h3>Check a List of Stocks at Once (CSV)</h3>
+          <p class="card-sub">Have a list of company symbols in a CSV file? Upload it here to see the next-week outlook for all of them in one click.</p>
           <div class="form-row">
             <div class="field">
-              <label for="watchlist-file">Choose Watchlist CSV</label>
+              <label for="watchlist-file">Select Your CSV File</label>
               <input type="file" id="watchlist-file" accept=".csv" />
             </div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button id="btn-score-watchlist" class="btn dark-primary">Check My Watchlist</button>
-            <button id="btn-sample-watchlist" class="btn">Download Example Watchlist</button>
+            <button id="btn-score-watchlist" class="btn dark-primary">Check My List</button>
+            <button id="btn-sample-watchlist" class="btn">Download Example CSV</button>
           </div>
           <div id="watchlist-results" class="result-panel muted">
-            Upload a CSV file (or click Download Example Watchlist to try it in seconds).
+            Upload a CSV file (or click Download Example CSV to try it right away).
           </div>
         </div>
 
         <div class="card">
-          <h3>What-If Scenario Calculator</h3>
-          <p class="card-sub">Test how a stock's recent price move and risk level affect its expected 5-day outlook.</p>
+          <h3>Simple "What-If" Scenario Tester</h3>
+          <p class="card-sub">Curious how recent price moves affect next week's outlook? Pick a simple scenario below and test our model live.</p>
           <div class="form-row">
-            <div class="field"><label>Yesterday's Move (%)</label><input id="sim-d1" type="number" step="0.5" value="1.2" /></div>
-            <div class="field"><label>Past Week Move (%)</label><input id="sim-d5" type="number" step="0.5" value="3.5" /></div>
+            <div class="field">
+              <label for="sim-d1">Yesterday's Price Move</label>
+              <select id="sim-d1">
+                <option value="-0.025">Dropped noticeably</option>
+                <option value="0.0" selected>Stayed mostly flat</option>
+                <option value="0.025">Rose noticeably</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sim-d5">Past Week's Trend</label>
+              <select id="sim-d5">
+                <option value="-0.05">Down over the past week</option>
+                <option value="0.0" selected>Steady over the past week</option>
+                <option value="0.05">Up over the past week</option>
+              </select>
+            </div>
           </div>
           <div class="form-row">
-            <div class="field"><label>Price Swing / Risk (%)</label><input id="sim-vol" type="number" step="2" value="26" /></div>
-            <div class="field"><label>Momentum (0–100)</label><input id="sim-rsi" type="number" step="2" value="58" /></div>
+            <div class="field">
+              <label for="sim-vol">How Jumpy Has the Stock Been?</label>
+              <select id="sim-vol">
+                <option value="0.18">Calm &amp; Steady</option>
+                <option value="0.30" selected>Moderate Ups &amp; Downs</option>
+                <option value="0.50">Very Jumpy / High Swings</option>
+              </select>
+            </div>
           </div>
-          <button id="btn-run-sim" class="btn dark-primary">Estimate 5-Day Outcome</button>
+          <button id="btn-run-sim" class="btn dark-primary">See Expected Outlook</button>
           <div id="sim-outcome" class="result-panel muted">
-            Enter a scenario above and click Estimate 5-Day Outcome.
+            Choose a scenario above and click See Expected Outlook.
           </div>
         </div>
       </div>
     </section>
 
     <footer class="footer-note">
-      AlphaFlow is an educational decision-support tool built for the Pakistan Stock Exchange (KSE-100).
-      It is not licensed financial advice, and stock market investing always carries risk.
+      AlphaFlow is an educational decision-support project built for the Pakistan Stock Exchange (KSE-100).
+      It is not licensed financial advice — all stock market investments carry risk.
     </footer>
   </div>
 

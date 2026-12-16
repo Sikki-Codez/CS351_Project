@@ -181,3 +181,27 @@ def test_sample_dataset_integrity() -> None:
     assert stk_df["symbol"].nunique() >= 8
     assert len(idx_df) >= 500
     assert len(con_df) == stk_df["symbol"].nunique()
+
+
+def test_psx_data_reader_parses_html_and_daterange() -> None:
+    from datetime import date
+
+    from bs4 import BeautifulSoup
+
+    from src.ingestion.psx_reader import PSXDataReader
+
+    reader = PSXDataReader()
+    months = reader.daterange(date(2026, 10, 15), date(2026, 12, 16))
+    assert months == [date(2026, 10, 1), date(2026, 11, 1), date(2026, 12, 1)]
+
+    sample_html = (
+        "<table><tbody>"
+        "<tr><td>Dec 16, 2026</td><td>284.85</td><td>285.98</td>"
+        "<td>281.80</td><td>282.56</td><td>2,018,234</td></tr>"
+        "</tbody></table>"
+    )
+    frame = reader.toframe(BeautifulSoup(sample_html, "html.parser"))
+    clean = reader.preprocess([frame])
+    assert len(clean) == 1
+    assert clean.iloc[0]["close"] == pytest.approx(282.56)
+    assert clean.iloc[0]["volume"] == pytest.approx(2018234.0)
